@@ -11,10 +11,5 @@
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/$1" },
     { "src": "/(.*)", "dest": "/$1" }
-  ],
-  "env": {
-    "SYNCPAY_SECRET_KEY": "@syncpay_secret_key",
-    "RESEND_API_KEY": "@resend_api_key",
-    "STORE_URL": "@store_url"
-  }
+  ]
 }
