@@ -1,4 +1,4 @@
-// api/checkout.js — serverless Vercel
+// api/checkout.js — serverless Vercel v2
 // Recebe carrinho + dados do comprador do frontend,
 // obtém access token OAuth da SyncPay (client_id + client_secret),
 // chama SyncPay /cash-in com esse token,
