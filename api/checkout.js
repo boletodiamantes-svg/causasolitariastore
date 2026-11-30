@@ -88,14 +88,14 @@ export default async function handler(req, res) {
   let syncResp;
   try {
     const body = {
-      amount:      amountCents,
+      amount:      parseFloat(total.toFixed(2)), // SyncPay espera reais (float), não centavos
       description: description,
       webhook_url: `${STORE_URL}/api/webhook`,
       client: {
-        name:     buyer.name.trim(),
-        document: buyer.document.replace(/\D/g, ''),   // CPF só dígitos
-        email:    buyer.email.trim().toLowerCase(),
-        phone:    (buyer.phone || '').replace(/\D/g, '') || undefined,
+        name:  buyer.name.trim(),
+        cpf:   buyer.document.replace(/\D/g, ''),      // campo correto: cpf (11 dígitos)
+        email: buyer.email.trim().toLowerCase(),
+        phone: (buyer.phone || '').replace(/\D/g, '') || '00000000000', // obrigatório
       },
       // metadata extra para o webhook reconstruir o pedido
       metadata: {
