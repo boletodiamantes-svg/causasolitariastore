@@ -50,6 +50,14 @@ function escHtml(str) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
+
+  // Proteção: exige token secreto para evitar abuso externo
+  const TOKEN = process.env.WEBHOOK_TEST_TOKEN;
+  const authHeader = req.headers['x-test-token'] || req.query.token || '';
+  if (!TOKEN || authHeader !== TOKEN) {
+    return res.status(401).json({ error: 'Não autorizado' });
+  }
+
   const results = { redis: null, email: null, codigo: null, rastreioUrl: null, errors: [] };
 
   const fakeId = 'SIMTEST-' + Date.now();
