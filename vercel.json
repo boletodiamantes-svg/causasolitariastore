@@ -1,7 +1,1 @@
-{
-  "version": 2,
-  "functions": {
-    "api/webhook.js": { "runtime": "nodejs20.x" },
-    "api/pedidos.js": { "runtime": "nodejs20.x" }
-  }
-}
+{ "version": 2 } 
