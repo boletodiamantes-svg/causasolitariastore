@@ -411,6 +411,45 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
 /* animações */
 .btn-shake{animation:shake .35s ease;}
 @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+/* ── CHECKOUT MODAL ── */
+.ck-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;animation:ckFadeIn .18s ease;}
+@keyframes ckFadeIn{from{opacity:0}to{opacity:1}}
+.ck-box{background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.22);}
+.ck-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid #ececec;}
+.ck-title{font-family:'Barlow',sans-serif;font-size:18px;font-weight:800;color:#111;letter-spacing:.03em;}
+.ck-close{background:none;border:none;font-size:20px;cursor:pointer;color:#999;line-height:1;padding:4px;}
+.ck-close:hover{color:#333;}
+.ck-tabs{display:flex;gap:0;padding:16px 24px 0;}
+.ck-tab{flex:1;padding:10px 0;font-family:'Barlow',sans-serif;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:2px solid #e0e0e0;border-radius:0;cursor:pointer;background:#f8f8f8;color:#888;transition:all .15s;}
+.ck-tab:first-child{border-radius:8px 0 0 8px;}
+.ck-tab:last-child{border-radius:0 8px 8px 0;}
+.ck-tab.active{background:#1a6b1f;color:#fff;border-color:#1a6b1f;}
+.ck-body{padding:20px 24px 24px;}
+.ck-field{margin-bottom:14px;}
+.ck-field label{display:block;font-size:11px;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+.ck-field input{width:100%;box-sizing:border-box;border:1.5px solid #d8d8d8;border-radius:8px;padding:11px 13px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s;color:#222;}
+.ck-field input:focus{border-color:#1a6b1f;}
+.ck-row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.ck-err{font-size:12px;color:#c0392b;font-weight:600;margin-top:4px;display:none;}
+.ck-err.show{display:block;}
+.ck-submit{width:100%;padding:14px;background:#1a6b1f;color:#fff;border:none;border-radius:10px;font-family:'Barlow',sans-serif;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:4px;transition:background .15s;}
+.ck-submit:hover:not(:disabled){background:#145218;}
+.ck-submit:disabled{background:#9abf9d;cursor:default;}
+.ck-pix-result{display:none;flex-direction:column;align-items:center;gap:14px;padding-top:8px;}
+.ck-pix-result.show{display:flex;}
+.ck-pix-label{font-size:13px;color:#555;text-align:center;}
+.ck-pix-code{width:100%;box-sizing:border-box;border:1.5px solid #ccc;border-radius:8px;padding:10px 12px;font-size:11px;font-family:monospace;color:#333;background:#fafafa;word-break:break-all;resize:none;}
+.ck-copy-btn{background:#111;color:#fff;border:none;border-radius:8px;padding:11px 24px;font-family:'Barlow',sans-serif;font-size:13px;font-weight:800;letter-spacing:.05em;cursor:pointer;transition:background .15s;}
+.ck-copy-btn:hover{background:#1a6b1f;}
+/* iFrame cartão */
+.ck-iframe-modal{display:flex;align-items:center;justify-content:center;}
+.ck-iframe-box{background:#fff;border-radius:16px;width:100%;max-width:480px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.22);}
+.ck-iframe-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #ececec;}
+.ck-iframe-title{font-family:'Barlow',sans-serif;font-size:16px;font-weight:800;color:#111;}
+.ck-iframe-wrap{padding:16px;}
+.ck-iframe-wrap iframe{width:100%;border:none;min-height:440px;display:block;}
+.ck-card-status{padding:14px 20px 20px;text-align:center;font-size:13px;color:#555;display:none;}
+.ck-card-status.show{display:block;}
 </style>
 </head>
 <body>
@@ -2273,6 +2312,72 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
   </div>
 </div>
 
+<!-- CHECKOUT MODAL -->
+<div class="ck-overlay" id="ck-overlay" style="display:none" onclick="if(event.target===this)closeCheckoutModal()">
+  <div class="ck-box">
+    <div class="ck-head">
+      <span class="ck-title">Finalizar Compra</span>
+      <button class="ck-close" onclick="closeCheckoutModal()" aria-label="Fechar">✕</button>
+    </div>
+    <!-- tabs -->
+    <div class="ck-tabs">
+      <button class="ck-tab active" id="tab-pix" onclick="switchPayTab('pix')">💚 PIX</button>
+      <button class="ck-tab" id="tab-card" onclick="switchPayTab('card')">💳 Cartão</button>
+    </div>
+    <div class="ck-body">
+      <!-- dados do comprador (comuns às duas abas) -->
+      <div id="ck-buyer-fields">
+        <div class="ck-field">
+          <label>Nome completo *</label>
+          <input id="ck-name" type="text" placeholder="Maria da Silva" autocomplete="name"/>
+        </div>
+        <div class="ck-row2">
+          <div class="ck-field">
+            <label>CPF *</label>
+            <input id="ck-cpf" type="text" placeholder="000.000.000-00" maxlength="14" oninput="maskCPF(this)"/>
+          </div>
+          <div class="ck-field">
+            <label>Telefone</label>
+            <input id="ck-phone" type="tel" placeholder="(11) 99999-9999" maxlength="15" oninput="maskPhone(this)"/>
+          </div>
+        </div>
+        <div class="ck-field">
+          <label>E-mail *</label>
+          <input id="ck-email" type="email" placeholder="voce@email.com" autocomplete="email"/>
+        </div>
+      </div>
+      <!-- erro geral -->
+      <div class="ck-err" id="ck-err"></div>
+      <!-- botão PIX (oculto quando no tab cartão) -->
+      <button class="ck-submit" id="ck-submit-pix" onclick="submitPix()">🔑 Gerar PIX</button>
+      <!-- botão Cartão -->
+      <button class="ck-submit" id="ck-submit-card" style="display:none" onclick="openCardIframe()">💳 Pagar com Cartão</button>
+      <!-- resultado PIX -->
+      <div class="ck-pix-result" id="ck-pix-result">
+        <p class="ck-pix-label">Escaneie o QR Code ou copie o código PIX:</p>
+        <div id="ck-qrcode"></div>
+        <textarea class="ck-pix-code" id="ck-pix-code" readonly rows="4"></textarea>
+        <button class="ck-copy-btn" onclick="copyPixCode()">📋 Copiar código PIX</button>
+        <p class="ck-pix-label" style="font-size:11px;color:#999">Aguarde a confirmação do pagamento para receber o código de rastreio por e-mail.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL iFrame CARTÃO -->
+<div class="ck-overlay ck-iframe-modal" id="ck-card-overlay" style="display:none" onclick="if(event.target.classList.contains('ck-overlay'))closeCardIframe()">
+  <div class="ck-iframe-box">
+    <div class="ck-iframe-head">
+      <span class="ck-iframe-title">💳 Pagamento com Cartão</span>
+      <button class="ck-close" onclick="closeCardIframe()" aria-label="Fechar">✕</button>
+    </div>
+    <div class="ck-iframe-wrap">
+      <iframe id="ck-card-iframe" allow="payment" src="about:blank"></iframe>
+    </div>
+    <div class="ck-card-status" id="ck-card-status"></div>
+  </div>
+</div>
+
 <!-- BOTÃO FLUTUANTE CARRINHO -->
 <button class="cart-fab" id="cart-fab" onclick="openCart()" aria-label="Abrir carrinho" style="display:none">
   <svg width="17" height="17" viewBox="0 0 17 17" fill="none" style="flex-shrink:0"><path d="M1 1h2.5l1.6 7.6a1 1 0 00.98.8h6.84a1 1 0 00.97-.76l1.1-4.6H3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="14.5" r="1.2" fill="#fff"/><circle cx="12.5" cy="14.5" r="1.2" fill="#fff"/></svg>
@@ -2505,19 +2610,191 @@ function addToCart(id){
   setTimeout(function(){btn.innerHTML=orig;btn.style.background='';btn.disabled=false;},2000);
 }
 
+// ── CHECKOUT MODAL ───────────────────────────────────────────────────────────
+var _ckPayTab='pix'; // 'pix' | 'card'
+
+function calcOrderTotal(){
+  var subtotal=cart.reduce(function(a,i){return a+priceNum(i.price)*i.qty;},0);
+  var total=subtotal;
+  if(couponApplied){ total=subtotal-subtotal*COUPONS[couponApplied]; }
+  return parseFloat(total.toFixed(2));
+}
+
 function finalizarCompra(){
   if(cart.length===0) return;
-  var subtotal=cart.reduce(function(a,i){return a+priceNum(i.price)*i.qty;},0);
-  var linhas=cart.map(function(i){var det=i.meta?i.meta:(i.color+', Tam. '+i.size);return i.qty+'× '+i.name+' ('+det+') = '+fmtPrice(priceNum(i.price)*i.qty);});
-  var resumo='Resumo do pedido:\n\n'+linhas.join('\n');
-  var total=subtotal;
-  if(couponApplied){
-    var desc=subtotal*COUPONS[couponApplied];
-    total=subtotal-desc;
-    resumo+='\n\nSubtotal: '+fmtPrice(subtotal)+'\nCupom '+couponApplied+' (-'+Math.round(COUPONS[couponApplied]*100)+'%): − '+fmtPrice(desc);
+  // reset estado
+  document.getElementById('ck-err').textContent='';
+  document.getElementById('ck-pix-result').style.display='none';
+  document.getElementById('ck-submit-pix').disabled=false;
+  document.getElementById('ck-submit-pix').textContent='🔑 Gerar PIX';
+  switchPayTab('pix');
+  document.getElementById('ck-overlay').style.display='flex';
+  document.body.style.overflow='hidden';
+}
+
+function closeCheckoutModal(){
+  document.getElementById('ck-overlay').style.display='none';
+  document.body.style.overflow='';
+}
+
+function switchPayTab(tab){
+  _ckPayTab=tab;
+  document.getElementById('tab-pix').classList.toggle('active', tab==='pix');
+  document.getElementById('tab-card').classList.toggle('active', tab==='card');
+  document.getElementById('ck-submit-pix').style.display=(tab==='pix')?'':'none';
+  document.getElementById('ck-submit-card').style.display=(tab==='card')?'':'none';
+  if(tab==='pix'){
+    document.getElementById('ck-pix-result').style.display='none';
   }
-  resumo+='\n\nTotal: '+fmtPrice(total)+'\n\n[ Integração de pagamento a configurar ]';
-  alert(resumo);
+}
+
+function ckBuyerData(){
+  return {
+    name:(document.getElementById('ck-name').value||'').trim(),
+    cpf:(document.getElementById('ck-cpf').value||'').replace(/\D/g,''),
+    phone:(document.getElementById('ck-phone').value||'').replace(/\D/g,''),
+    email:(document.getElementById('ck-email').value||'').trim()
+  };
+}
+
+function ckValidateBuyer(){
+  var b=ckBuyerData();
+  if(!b.name){ return 'Informe o nome completo.'; }
+  if(b.cpf.length!==11){ return 'CPF inválido (11 dígitos).'; }
+  if(!b.email||!b.email.includes('@')){ return 'E-mail inválido.'; }
+  return null;
+}
+
+function maskCPF(el){
+  var v=el.value.replace(/\D/g,'').slice(0,11);
+  if(v.length>9) v=v.slice(0,3)+'.'+v.slice(3,6)+'.'+v.slice(6,9)+'-'+v.slice(9);
+  else if(v.length>6) v=v.slice(0,3)+'.'+v.slice(3,6)+'.'+v.slice(6);
+  else if(v.length>3) v=v.slice(0,3)+'.'+v.slice(3);
+  el.value=v;
+}
+
+function maskPhone(el){
+  var v=el.value.replace(/\D/g,'').slice(0,11);
+  if(v.length>6) v='('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7);
+  else if(v.length>2) v='('+v.slice(0,2)+') '+v.slice(2);
+  el.value=v;
+}
+
+function copyPixCode(){
+  var code=document.getElementById('ck-pix-code').value;
+  if(navigator.clipboard){ navigator.clipboard.writeText(code); }
+  else{ document.getElementById('ck-pix-code').select(); document.execCommand('copy'); }
+  var btn=document.querySelector('.ck-copy-btn');
+  btn.textContent='✅ Copiado!';
+  setTimeout(function(){ btn.textContent='📋 Copiar código PIX'; }, 2000);
+}
+
+async function submitPix(){
+  var err=ckValidateBuyer();
+  if(err){ document.getElementById('ck-err').textContent=err; return; }
+  document.getElementById('ck-err').textContent='';
+  var btn=document.getElementById('ck-submit-pix');
+  btn.disabled=true;
+  btn.textContent='Aguarde…';
+
+  var buyer=ckBuyerData();
+  var total=calcOrderTotal();
+
+  try {
+    var res=await fetch('/api/checkout',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({cart:cart, coupon:couponApplied, buyer:buyer})
+    });
+    var data=await res.json();
+    if(!res.ok) throw new Error(data.error||'Erro ao gerar PIX');
+
+    // exibe resultado
+    document.getElementById('ck-pix-code').value=data.pix_code||'';
+    // QR code via API pública
+    var qrDiv=document.getElementById('ck-qrcode');
+    qrDiv.innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(data.pix_code||'')+'" alt="QR Code PIX" style="display:block;margin:0 auto;border-radius:8px"/>';
+    document.getElementById('ck-pix-result').style.display='';
+    btn.textContent='✓ PIX gerado';
+  } catch(e) {
+    btn.disabled=false;
+    btn.textContent='🔑 Gerar PIX';
+    document.getElementById('ck-err').textContent=e.message||'Erro desconhecido.';
+  }
+}
+
+// ── CARD via iFrame SyncPay ───────────────────────────────────────────────────
+var SYNCPAY_PUBLIC_KEY='bb0f14ea-c434-4e5e-b249-342da61fee72';
+
+function openCardIframe(){
+  var err=ckValidateBuyer();
+  if(err){ document.getElementById('ck-err').textContent=err; return; }
+  document.getElementById('ck-err').textContent='';
+
+  var total=calcOrderTotal();
+  var centavos=Math.round(total*100);
+  var origin=location.origin; // https://causasolidariastore.vercel.app
+
+  var iframeUrl='https://app.syncpayments.com.br/embed/'+SYNCPAY_PUBLIC_KEY
+    +'?amount='+centavos
+    +'&parent_origin='+encodeURIComponent(origin);
+
+  var iframe=document.getElementById('ck-card-iframe');
+  iframe.src=iframeUrl;
+  document.getElementById('ck-card-status').textContent='';
+  document.getElementById('ck-card-overlay').style.display='flex';
+
+  // escuta mensagens do iFrame
+  window._ckCardListener && window.removeEventListener('message', window._ckCardListener);
+  window._ckCardListener=function(evt){
+    if(evt.origin!=='https://app.syncpayments.com.br') return;
+    var d=evt.data||{};
+    if(d.type==='token'){ handleCardToken(d.token, d.brand, d.last4); }
+    else if(d.type==='error'){ showCardStatus('❌ '+(d.code||'Erro no cartão. Tente novamente.'), true); }
+  };
+  window.addEventListener('message', window._ckCardListener);
+}
+
+function closeCardIframe(){
+  document.getElementById('ck-card-overlay').style.display='none';
+  var iframe=document.getElementById('ck-card-iframe');
+  iframe.src='about:blank';
+  window._ckCardListener && window.removeEventListener('message', window._ckCardListener);
+}
+
+function showCardStatus(msg, isErr){
+  var el=document.getElementById('ck-card-status');
+  el.textContent=msg;
+  el.style.color=isErr?'#e55':'#2a9';
+}
+
+async function handleCardToken(token, brand, last4){
+  showCardStatus('💳 Processando pagamento…', false);
+  var buyer=ckBuyerData();
+
+  try {
+    var res=await fetch('/api/checkout-card',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({token:token, buyer:buyer, cart:cart, coupon:couponApplied})
+    });
+    var data=await res.json();
+    if(!res.ok) throw new Error(data.error||'Erro ao processar cartão');
+
+    showCardStatus('✅ Pagamento enviado! Aguarde a confirmação por e-mail.', false);
+    // fecha iFrame após 3s e fecha modal de checkout
+    setTimeout(function(){
+      closeCardIframe();
+      closeCheckoutModal();
+      // limpa carrinho
+      cart=[];
+      couponApplied=null;
+      renderCart();
+      updateFab();
+    }, 3000);
+  } catch(e) {
+    showCardStatus('❌ '+(e.message||'Erro desconhecido.'), true);
+  }
 }
 
 // ── MODAL ─────────────────────────────────────────────────────────────────────

@@ -44,12 +44,14 @@ export default async function handler(req, res) {
   if (!Array.isArray(cart) || cart.length === 0) {
     return res.status(400).json({ error: 'Carrinho vazio' });
   }
+  // aceita tanto buyer.document (campo legado) quanto buyer.cpf (novo frontend)
+  if (buyer && !buyer.document && buyer.cpf) buyer.document = buyer.cpf;
   if (!buyer || !buyer.name || !buyer.document || !buyer.email) {
     return res.status(400).json({ error: 'Dados do comprador incompletos' });
   }
 
   // ── Calcula total (mesmo cálculo do frontend) ──────────────────────────────
-  const COUPONS = { 'PROMO10': 0.10, 'FRETE20': 0.20 };
+  const COUPONS = { 'DESCONTO10': 0.10, 'PROMO10': 0.10, 'FRETE20': 0.20 };
 
   function priceNum(str) {
     // "R$ 149,90" → 149.90
@@ -88,14 +90,14 @@ export default async function handler(req, res) {
   let syncResp;
   try {
     const body = {
-      amount:      amountCents,
+      amount:      parseFloat(total.toFixed(2)), // SyncPay espera reais (float), não centavos
       description: description,
       webhook_url: `${STORE_URL}/api/webhook`,
       client: {
-        name:     buyer.name.trim(),
-        document: buyer.document.replace(/\D/g, ''),   // CPF só dígitos
-        email:    buyer.email.trim().toLowerCase(),
-        phone:    (buyer.phone || '').replace(/\D/g, '') || undefined,
+        name:  buyer.name.trim(),
+        cpf:   buyer.document.replace(/\D/g, ''),      // campo correto: cpf (11 dígitos)
+        email: buyer.email.trim().toLowerCase(),
+        phone: (buyer.phone || '').replace(/\D/g, '') || '00000000000', // obrigatório
       },
       // metadata extra para o webhook reconstruir o pedido
       metadata: {
