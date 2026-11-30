@@ -78,8 +78,8 @@ export default async function handler(req, res) {
   try {
     accessToken = await getSyncPayToken(SYNCPAY_CLIENT_ID, SYNCPAY_CLIENT_SECRET);
   } catch (err) {
-    console.error('SyncPay auth error:', err.message);
-    return res.status(502).json({ error: 'Falha na autenticação com pagamento' });
+    console.error('SyncPay auth error:', err.message, err.cause || '');
+    return res.status(502).json({ error: 'Falha na autenticação com pagamento', detail: err.message });
   }
 
   // ── Chama SyncPay cash-in ──────────────────────────────────────────────────
@@ -121,8 +121,8 @@ export default async function handler(req, res) {
       });
     }
   } catch (err) {
-    console.error('Fetch SyncPay falhou:', err);
-    return res.status(502).json({ error: 'Falha de comunicação com pagamento' });
+    console.error('Fetch SyncPay cashin falhou:', err.message, err.cause || '');
+    return res.status(502).json({ error: 'Falha de comunicação com pagamento', detail: err.message });
   }
 
   const { pix_code, identifier } = syncResp;
