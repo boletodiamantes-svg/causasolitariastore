@@ -14,11 +14,13 @@ async function getSyncPayToken(clientId, clientSecret) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
   });
+  const rawText = await resp.text();
+  console.error(`SyncPay auth status=${resp.status} body=${rawText.slice(0, 300)}`);
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({}));
-    throw new Error(`SyncPay auth falhou: ${err?.message || resp.status}`);
+    throw new Error(`SyncPay auth falhou: status=${resp.status} body=${rawText.slice(0, 200)}`);
   }
-  const data = await resp.json();
+  let data;
+  try { data = JSON.parse(rawText); } catch(e) { throw new Error(`SyncPay auth: resposta não é JSON: ${rawText.slice(0, 200)}`); }
   if (!data.access_token) throw new Error('SyncPay auth: access_token ausente');
   return data.access_token;
 }
