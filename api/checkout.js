@@ -1,10 +1,27 @@
 // api/checkout.js — serverless Vercel
 // Recebe carrinho + dados do comprador do frontend,
-// chama SyncPay /cash-in com a chave secreta server-side,
+// obtém access token OAuth da SyncPay (client_id + client_secret),
+// chama SyncPay /cash-in com esse token,
 // retorna { pix_code, identifier } para o frontend exibir o QR.
 
-const SYNCPAY_API = 'https://api.syncpayments.com.br/api/partner/v1/cash-in';
+const SYNCPAY_AUTH_API = 'https://api.syncpayments.com.br/api/partner/v1/auth-token';
+const SYNCPAY_CASHIN_API = 'https://api.syncpayments.com.br/api/partner/v1/cash-in';
 const STORE_URL   = process.env.STORE_URL || 'https://causasolidariastore.vercel.app';
+
+async function getSyncPayToken(clientId, clientSecret) {
+  const resp = await fetch(SYNCPAY_AUTH_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(`SyncPay auth falhou: ${err?.message || resp.status}`);
+  }
+  const data = await resp.json();
+  if (!data.access_token) throw new Error('SyncPay auth: access_token ausente');
+  return data.access_token;
+}
 
 export default async function handler(req, res) {
   // Só aceita POST
@@ -12,9 +29,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const SYNCPAY_SECRET_KEY = process.env.SYNCPAY_SECRET_KEY;
-  if (!SYNCPAY_SECRET_KEY) {
-    console.error('SYNCPAY_SECRET_KEY não configurada');
+  const SYNCPAY_CLIENT_ID     = process.env.SYNCPAY_CLIENT_ID;
+  const SYNCPAY_CLIENT_SECRET = process.env.SYNCPAY_CLIENT_SECRET;
+  if (!SYNCPAY_CLIENT_ID || !SYNCPAY_CLIENT_SECRET) {
+    console.error('SYNCPAY_CLIENT_ID / SYNCPAY_CLIENT_SECRET não configurados');
     return res.status(500).json({ error: 'Configuração de pagamento ausente' });
   }
 
@@ -55,7 +73,16 @@ export default async function handler(req, res) {
     .join(', ')
     .slice(0, 200);
 
-  // ── Chama SyncPay ──────────────────────────────────────────────────────────
+  // ── Obtém access token OAuth ───────────────────────────────────────────────
+  let accessToken;
+  try {
+    accessToken = await getSyncPayToken(SYNCPAY_CLIENT_ID, SYNCPAY_CLIENT_SECRET);
+  } catch (err) {
+    console.error('SyncPay auth error:', err.message);
+    return res.status(502).json({ error: 'Falha na autenticação com pagamento' });
+  }
+
+  // ── Chama SyncPay cash-in ──────────────────────────────────────────────────
   let syncResp;
   try {
     const body = {
@@ -76,11 +103,11 @@ export default async function handler(req, res) {
       },
     };
 
-    const response = await fetch(SYNCPAY_API, {
+    const response = await fetch(SYNCPAY_CASHIN_API, {
       method:  'POST',
       headers: {
         'Content-Type':  'application/json',
-        'Authorization': `Bearer ${SYNCPAY_SECRET_KEY}`,
+        'Authorization': `Bearer ${accessToken}`,
       },
       body: JSON.stringify(body),
     });
