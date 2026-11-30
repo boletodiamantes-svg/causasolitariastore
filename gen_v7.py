@@ -48,6 +48,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'mochila-preta.jpg'),
         'img2': b64img(IMG+'mochila-verde.jpg'),
         'img3': b64img(IMG+'mochila-caqui.jpg'),
+        'sold': 1247,
         'video': vid_mochila,
         'specs': [('Material','Oxford 1000D'),('Volume','45 Litros'),('Zíper','YKK #10'),('Suporte Hidratação','Sim'),('Sistema MOLLE','Completo'),('Garantia','12 meses')],
         'reviews': [
@@ -72,6 +73,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'calca-preta.jpg'),
         'img2': b64img(IMG+'calca-caqui.jpg'),
         'img3': b64img(IMG+'calca-verde.jpg'),
+        'sold': 389,
         'video': vid_calca,
         'specs': [('Material','Rip-Stop 65/35'),('Bolsos','8 bolsos'),('Cintura','Ajustável'),('Stretch','Lateral 4-way'),('Reforço','Joelhos duplos'),('Garantia','6 meses')],
         'reviews': [
@@ -94,6 +96,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'bota-preta.jpg'),
         'img2': b64img(IMG+'bota-marrom.jpg'),
         'img3': b64img(IMG+'bota-areia.jpg'),
+        'sold': 831,
         'video': vid_bota,
         'specs': [('Material','Couro Nobuck'),('Cano','8 polegadas'),('Sola','Vibram Original'),('Palmilha','Ortopédica'),('Forro','Respirável'),('Garantia','12 meses')],
         'reviews': [
@@ -117,6 +120,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'pesca-preta.jpg'),
         'img2': b64img(IMG+'pesca-caqui.jpg'),
         'img3': b64img(IMG+'pesca-verde.jpg'),
+        'sold': 214,
         'video': vid_camisa,
         'specs': [('Proteção','UPF 50+'),('Tecido','Poliéster Respirável'),('Anti-odor','Sim'),('Ventilação','Axilas e costas'),('Manga','Longa'),('Garantia','6 meses')],
         'reviews': [
@@ -141,6 +145,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'jaqueta-preta.jpg'),
         'img2': b64img(IMG+'jaqueta-verde.jpg'),
         'img3': b64img(IMG+'jaqueta-caqui.jpg'),
+        'sold': 673,
         'video': vid_jaqueta,
         'specs': [('Material','Softshell 3 Camadas'),('Impermeabilidade','10.000mm'),('Stretch','4-Way'),('Capuz','Destacável'),('Zíper','YKK'),('Garantia','12 meses')],
         'reviews': [
@@ -164,6 +169,7 @@ PRODUCTS = [
         'img2': b64img(IMG+'chapeu-caqui.jpg'),
         'img3': b64img(IMG+'chapeu-verde.jpg'),
         'extra_imgs': [b64img(IMG+'chapeu-patch.jpg')],
+        'sold': 457,
         'video': vid_chapeu,
         'specs': [('Proteção','UPF 50+'),('Aba','7 centímetros'),('Ajuste','Clip rápido'),('Fita Interna','Anti-suor'),('Ventilação','Lateral'),('Garantia','3 meses')],
         'reviews': [
@@ -185,6 +191,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'oculos-preto.jpg'),
         'img2': b64img(IMG+'oculos-tartaruga.jpg'),
         'img3': b64img(IMG+'oculos-verde.jpg'),
+        'sold': 318,
         'video': vid_oculos,
         'specs': [('Lente','Polarizada'),('Proteção','UV400 (100% UVA/UVB)'),('Armação','Policarbonato resistente'),('Hastes','Emborrachadas antiderrapante'),('Uso','Pesca, direção, esporte'),('Garantia','6 meses')],
         'reviews': [
@@ -207,6 +214,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'powerbank-preto.jpg'),
         'img2': b64img(IMG+'powerbank-verde.jpg'),
         'img3': b64img(IMG+'powerbank-laranja.jpg'),
+        'sold': 912,
         'video': vid_powerbank,
         'specs': [('Capacidade','20000mAh'),('Saídas','2x USB'),('Recarga','Cabo + painel solar'),('Proteção','Resistente a água e quedas'),('Extras','Mosquetão + lanterna LED'),('Garantia','6 meses')],
         'reviews': [
@@ -230,6 +238,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'garrafa-inox.jpg'),
         'img2': b64img(IMG+'garrafa-preto.jpg'),
         'img3': b64img(IMG+'garrafa-verde.jpg'),
+        'sold': 1083,
         'video': vid_garrafa,
         'specs': [('Capacidade','750ml'),('Material','Aço inox 304'),('Isolamento','Parede dupla a vácuo'),('Desempenho','24h frio / 12h quente'),('Tampa','Rosca com alça de aço'),('Livre de BPA','Sim')],
         'reviews': [
@@ -252,6 +261,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'copo-inox.jpg'),
         'img2': b64img(IMG+'copo-preto.jpg'),
         'img3': b64img(IMG+'copo-bege.jpg'),
+        'sold': 276,
         'video': vid_copo,
         'specs': [('Capacidade','550ml'),('Material','Aço inox 304'),('Tampa','Transparente com encaixe'),('Isolamento','Parede dupla'),('Acabamento','Fosco antidigital'),('Livre de BPA','Sim')],
         'reviews': [
@@ -273,6 +283,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'headlamp-preto.jpg'),
         'img2': b64img(IMG+'headlamp-verde.jpg'),
         'img3': b64img(IMG+'headlamp-laranja.jpg'),
+        'sold': 748,
         'video': vid_headlamp,
         'specs': [('Fonte','LED alto brilho + luz de proximidade'),('Recarga','USB recarregável'),('Resistência','À prova de respingos'),('Modos','Facho / proximidade / piscante'),('Strap','Ajustável elástico'),('Garantia','6 meses')],
         'reviews': [
@@ -295,6 +306,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'lanterna-preto.jpg'),
         'img2': b64img(IMG+'lanterna-inox.jpg'),
         'img3': b64img(IMG+'lanterna-verde.jpg'),
+        'sold': 193,
         'video': vid_lanterna,
         'specs': [('Fonte','LED alta potência'),('Corpo','Alumínio aeronáutico anodizado'),('Recarga','USB recarregável'),('Extras','Clip de bolso + pegada antiderrapante'),('Resistência','Quedas e respingos'),('Garantia','6 meses')],
         'reviews': [
@@ -316,6 +328,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'pochete-preto.jpg'),
         'img2': b64img(IMG+'pochete-verde.jpg'),
         'img3': b64img(IMG+'pochete-cinza.jpg'),
+        'sold': 341,
         'video': vid_pochete,
         'specs': [('Material','Nylon ripstop'),('Fechamento','Zíper com cursor emborrachado'),('Alça','Ajustável com engate rápido'),('Resistência','Repelente à água'),('Uso','Transversal peito/cintura'),('Garantia','6 meses')],
         'reviews': [
@@ -336,6 +349,7 @@ PRODUCTS = [
         'colornames':['Verde Militar','Cinza'],
         'img1': b64img(IMG+'barraca-verde.jpg'),
         'img2': b64img(IMG+'barraca-cinza.jpg'),
+        'sold': 562,
         'video': vid_barraca,
         'specs': [('Capacidade','2 a 3 pessoas'),('Estrutura','Dupla camada com sobreteto'),('Impermeabilidade','Coluna d\'água no sobreteto'),('Piso','Reforçado antiumidade'),('Ventilação','Tela mosquiteiro'),('Varetas','Fibra de vidro flexível')],
         'reviews': [
@@ -357,6 +371,7 @@ PRODUCTS = [
         'colornames':['Verde Militar'],
         'img1': b64img(IMG+'rede-verde.jpg'),
         'extra_imgs': [b64img(IMG+'rede-fechada.jpg')],
+        'sold': 428,
         'video': vid_rede,
         'specs': [('Material','Nylon paraquedas ripstop'),('Capacidade','Até 200kg'),('Costura','Dupla reforçada'),('Acompanha','Fitas + mosquetões'),('Peso','Ultraleve, dobra compacto'),('Garantia','6 meses')],
         'reviews': [
@@ -378,6 +393,7 @@ PRODUCTS = [
         'img1': b64img(IMG+'camiseta-woodland.jpg'),
         'img2': b64img(IMG+'camiseta-desert.jpg'),
         'img3': b64img(IMG+'camiseta-urban.jpg'),
+        'sold': 537,
         'video': vid_camiseta,
         'specs': [('Tecido','Dry-fit poliéster'),('Tecnologia','Microfuros que puxam o suor'),('Secagem','Rápida'),('Estampa','Sublimada antidesbotamento'),('Corte','Regular confortável'),('Garantia','3 meses')],
         'reviews': [
@@ -478,6 +494,7 @@ def modal(p):
           <h2 class="modal-name">{p['name']}</h2>
           <p class="modal-sub">{p['sub']}</p>
           <div class="modal-rating">{stars_html(avg_int)} <span class="rating-count">{len(p['reviews'])} avaliações</span></div>
+          <div class="modal-sold">🔥 <strong>{format(p['sold'], ',').replace(',', '.')}</strong> pessoas já compraram</div>
           <p class="modal-desc">{p['desc']}</p>
           <div class="modal-colors-label">Cor: <span class="modal-colors">{swatches}</span></div>
           <div class="modal-sizes-wrap">
@@ -758,6 +775,8 @@ body{{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:10
 .modal-name{{font-family:'Barlow',sans-serif;font-size:clamp(18px,2.5vw,26px);font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:#111;line-height:1.15;}}
 .modal-sub{{font-size:13px;color:#888;}}
 .modal-rating{{display:flex;align-items:center;gap:6px;}}
+.modal-sold{{display:inline-flex;align-items:center;gap:5px;background:#fff4e6;border:1px solid #ffd09b;border-radius:6px;padding:5px 10px;font-size:12px;color:#b35a00;font-weight:600;margin-top:2px;}}
+.modal-sold strong{{color:#c4620a;font-size:13px;}}
 .modal-desc{{font-size:13px;color:#666;line-height:1.7;border-top:1px solid #eee;border-bottom:1px solid #eee;padding:12px 0;}}
 .modal-colors-label{{font-size:12px;color:#888;display:flex;align-items:center;gap:10px;}}
 .modal-sizes-wrap{{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;}}
