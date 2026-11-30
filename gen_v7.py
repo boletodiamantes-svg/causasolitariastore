@@ -945,6 +945,56 @@ body{{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:10
 /* animações */
 .btn-shake{{animation:shake .35s ease;}}
 @keyframes shake{{0%,100%{{transform:translateX(0);}}25%{{transform:translateX(-6px);}}75%{{transform:translateX(6px);}}}}
+
+/* CHECKOUT — modal dados do comprador */
+.checkout-overlay{{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:2000;display:none;align-items:center;justify-content:center;}}
+.checkout-overlay.open{{display:flex;}}
+.checkout-box{{background:#fff;border-radius:16px;padding:32px 28px 28px;width:min(440px,94vw);box-shadow:0 24px 64px rgba(0,0,0,.22);animation:slideUp .28s cubic-bezier(.16,1,.3,1);position:relative;}}
+.checkout-box h3{{font-family:'Barlow',sans-serif;font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#111;margin:0 0 4px;}}
+.checkout-box .checkout-sub{{font-size:12px;color:#888;margin:0 0 20px;}}
+.checkout-close{{position:absolute;top:14px;right:14px;background:#f0f0f0;border:1px solid #ddd;color:#555;font-size:16px;width:32px;height:32px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;}}
+.checkout-close:hover{{color:#1a6b1f;}}
+.checkout-field{{margin-bottom:14px;}}
+.checkout-field label{{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#555;margin-bottom:5px;}}
+.checkout-field input{{width:100%;box-sizing:border-box;border:1px solid #d8d8d8;border-radius:8px;padding:11px 13px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s;}}
+.checkout-field input:focus{{border-color:#1a6b1f;}}
+.checkout-field input.err{{border-color:#e53935;}}
+.checkout-err{{font-size:11px;color:#e53935;margin-top:3px;display:none;}}
+.checkout-err.show{{display:block;}}
+.checkout-total-row{{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #ececec;padding-top:14px;margin-top:4px;margin-bottom:16px;}}
+.checkout-total-label{{font-size:12px;color:#888;font-weight:600;}}
+.checkout-total-val{{font-family:'Barlow',sans-serif;font-size:22px;font-weight:800;color:#1a6b1f;}}
+.checkout-btn{{width:100%;background:#1a6b1f;color:#fff;border:none;border-radius:9px;padding:15px;font-family:'Barlow',sans-serif;font-size:14px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:8px;}}
+.checkout-btn:hover{{background:#145218;}}
+.checkout-btn:disabled{{background:#aaa;cursor:not-allowed;}}
+.checkout-btn .spinner{{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none;}}
+.checkout-btn.loading .spinner{{display:inline-block;}}
+.checkout-btn.loading .btn-label{{opacity:.7;}}
+@keyframes spin{{to{{transform:rotate(360deg);}}}}
+
+/* CHECKOUT — modal PIX */
+.pix-overlay{{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:2100;display:none;align-items:center;justify-content:center;}}
+.pix-overlay.open{{display:flex;}}
+.pix-box{{background:#fff;border-radius:16px;padding:28px 24px 24px;width:min(400px,94vw);box-shadow:0 24px 64px rgba(0,0,0,.22);animation:slideUp .28s cubic-bezier(.16,1,.3,1);text-align:center;}}
+.pix-logo{{font-size:32px;margin-bottom:4px;}}
+.pix-box h3{{font-family:'Barlow',sans-serif;font-size:17px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#111;margin:0 0 4px;}}
+.pix-box .pix-sub{{font-size:12px;color:#777;margin:0 0 20px;}}
+.pix-qr{{width:200px;height:200px;margin:0 auto 16px;border:3px solid #1a6b1f;border-radius:12px;overflow:hidden;background:#f5f5f5;display:flex;align-items:center;justify-content:center;}}
+.pix-qr canvas,.pix-qr img{{width:100%;height:100%;}}
+.pix-code-label{{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#555;margin-bottom:6px;}}
+.pix-code-wrap{{display:flex;gap:6px;align-items:stretch;margin-bottom:16px;}}
+.pix-code-input{{flex:1;border:1px solid #ddd;border-radius:7px;padding:9px 11px;font-size:11px;font-family:monospace;color:#333;background:#fafafa;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;cursor:text;user-select:all;}}
+.pix-copy-btn{{background:#1a6b1f;color:#fff;border:none;border-radius:7px;padding:0 14px;font-family:'Barlow',sans-serif;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;white-space:nowrap;transition:background .15s;}}
+.pix-copy-btn:hover{{background:#145218;}}
+.pix-copy-btn.copied{{background:#145218;}}
+.pix-total{{font-family:'Barlow',sans-serif;font-size:20px;font-weight:800;color:#1a6b1f;margin-bottom:4px;}}
+.pix-info{{font-size:12px;color:#888;line-height:1.6;margin-bottom:16px;}}
+.pix-steps{{background:#f0f9f0;border-radius:10px;padding:12px 14px;text-align:left;margin-bottom:16px;}}
+.pix-steps p{{font-size:12px;font-weight:700;color:#1a6b1f;text-transform:uppercase;letter-spacing:.05em;margin:0 0 7px;}}
+.pix-steps ol{{margin:0;padding-left:18px;}}
+.pix-steps li{{font-size:12px;color:#444;line-height:1.65;}}
+.pix-close-btn{{width:100%;background:#f0f0f0;color:#555;border:none;border-radius:9px;padding:12px;font-family:'Barlow',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s;}}
+.pix-close-btn:hover{{background:#e0e0e0;}}
 """
 
 JS = r"""
@@ -1151,19 +1201,167 @@ function addToCart(id){
   setTimeout(function(){btn.innerHTML=orig;btn.style.background='';btn.disabled=false;},2000);
 }
 
+// ── CHECKOUT ──────────────────────────────────────────────────────────────────
 function finalizarCompra(){
   if(cart.length===0) return;
+
+  // calcula total para exibir no modal de dados
   var subtotal=cart.reduce(function(a,i){return a+priceNum(i.price)*i.qty;},0);
-  var linhas=cart.map(function(i){var det=i.meta?i.meta:(i.color+', Tam. '+i.size);return i.qty+'× '+i.name+' ('+det+') = '+fmtPrice(priceNum(i.price)*i.qty);});
-  var resumo='Resumo do pedido:\n\n'+linhas.join('\n');
   var total=subtotal;
-  if(couponApplied){
-    var desc=subtotal*COUPONS[couponApplied];
-    total=subtotal-desc;
-    resumo+='\n\nSubtotal: '+fmtPrice(subtotal)+'\nCupom '+couponApplied+' (-'+Math.round(COUPONS[couponApplied]*100)+'%): − '+fmtPrice(desc);
+  if(couponApplied && COUPONS[couponApplied]){
+    total=subtotal*(1-COUPONS[couponApplied]);
   }
-  resumo+='\n\nTotal: '+fmtPrice(total)+'\n\n[ Integração de pagamento a configurar ]';
-  alert(resumo);
+  document.getElementById('checkout-total-val').textContent=fmtPrice(total);
+
+  // limpa erros anteriores
+  ['checkout-name','checkout-cpf','checkout-email','checkout-phone'].forEach(function(id){
+    var inp=document.getElementById(id);
+    if(inp){inp.classList.remove('err');}
+  });
+  document.querySelectorAll('.checkout-err').forEach(function(e){e.classList.remove('show');});
+
+  // abre modal de dados do comprador
+  document.getElementById('checkout-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+  document.getElementById('checkout-name').focus();
+}
+
+function closeCheckout(){
+  document.getElementById('checkout-overlay').classList.remove('open');
+  if(!document.getElementById('cart-drawer').classList.contains('open'))
+    document.body.style.overflow='';
+}
+
+function closePix(){
+  document.getElementById('pix-overlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+function maskCpf(v){
+  v=v.replace(/\D/g,'').slice(0,11);
+  if(v.length>9) return v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/,'$1.$2.$3-$4');
+  if(v.length>6) return v.replace(/(\d{3})(\d{3})(\d{1,3})/,'$1.$2.$3');
+  if(v.length>3) return v.replace(/(\d{3})(\d{1,3})/,'$1.$2');
+  return v;
+}
+
+function maskPhone(v){
+  v=v.replace(/\D/g,'').slice(0,11);
+  if(v.length>10) return v.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3');
+  if(v.length>6)  return v.replace(/(\d{2})(\d{4,5})(\d{0,4})/,'($1) $2-$3');
+  if(v.length>2)  return v.replace(/(\d{2})(\d*)/,'($1) $2');
+  return v;
+}
+
+(function(){
+  // máscaras ao digitar
+  var cpfEl=document.getElementById('checkout-cpf');
+  var phoneEl=document.getElementById('checkout-phone');
+  if(cpfEl) cpfEl.addEventListener('input',function(){this.value=maskCpf(this.value);});
+  if(phoneEl) phoneEl.addEventListener('input',function(){this.value=maskPhone(this.value);});
+})();
+
+function submitCheckout(){
+  // coleta e valida
+  var name=(document.getElementById('checkout-name').value||'').trim();
+  var cpf=(document.getElementById('checkout-cpf').value||'').replace(/\D/g,'');
+  var email=(document.getElementById('checkout-email').value||'').trim();
+  var phone=(document.getElementById('checkout-phone').value||'').replace(/\D/g,'');
+
+  var ok=true;
+  function fieldErr(id,msg){
+    var inp=document.getElementById(id);
+    var err=document.getElementById(id+'-err');
+    if(inp) inp.classList.add('err');
+    if(err){err.textContent=msg;err.classList.add('show');}
+    ok=false;
+  }
+
+  if(name.length<3) fieldErr('checkout-name','Informe seu nome completo');
+  if(cpf.length!==11) fieldErr('checkout-cpf','CPF inválido (11 dígitos)');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fieldErr('checkout-email','E-mail inválido');
+  // telefone é opcional mas se preenchido deve ter 10-11 dígitos
+  if(phone && (phone.length<10||phone.length>11)) fieldErr('checkout-phone','Telefone inválido');
+
+  if(!ok) return;
+
+  // loading state
+  var btn=document.getElementById('checkout-submit');
+  btn.disabled=true;
+  btn.classList.add('loading');
+
+  var subtotal=cart.reduce(function(a,i){return a+priceNum(i.price)*i.qty;},0);
+  var total=subtotal;
+  if(couponApplied && COUPONS[couponApplied]) total=subtotal*(1-COUPONS[couponApplied]);
+
+  fetch('/api/checkout',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      cart:cart.map(function(i){return {id:i.id,name:i.name,price:i.price,qty:i.qty};}),
+      coupon:couponApplied||null,
+      buyer:{name:name,document:cpf,email:email,phone:phone||undefined}
+    })
+  })
+  .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+  .then(function(res){
+    btn.disabled=false;
+    btn.classList.remove('loading');
+    if(!res.ok){
+      alert('Erro ao criar cobrança: '+(res.d.error||'Tente novamente'));
+      return;
+    }
+    var data=res.d;
+    closeCheckout();
+    showPixModal(data.pix_code,data.total||'');
+  })
+  .catch(function(e){
+    btn.disabled=false;
+    btn.classList.remove('loading');
+    alert('Falha de conexão. Verifique sua internet e tente novamente.');
+  });
+}
+
+function showPixModal(pixCode,total){
+  // exibe total
+  if(total) document.getElementById('pix-total-val').textContent='R$ '+parseFloat(total).toFixed(2).replace('.',',');
+
+  // renderiza QR code usando qrcode.js (carregado do CDN)
+  var qrDiv=document.getElementById('pix-qr-container');
+  qrDiv.innerHTML='';
+  if(typeof QRCode!=='undefined'){
+    new QRCode(qrDiv,{text:pixCode,width:194,height:194,correctLevel:QRCode.CorrectLevel.M});
+  } else {
+    // fallback: mostra texto se QRCode não carregou
+    qrDiv.innerHTML='<p style="font-size:9px;word-break:break-all;padding:8px;color:#555;">'+pixCode+'</p>';
+  }
+
+  // preenche o campo copia-e-cola
+  var codeInput=document.getElementById('pix-code-input');
+  if(codeInput) codeInput.value=pixCode;
+
+  // abre modal PIX
+  document.getElementById('pix-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function copyPixCode(){
+  var inp=document.getElementById('pix-code-input');
+  if(!inp) return;
+  inp.select();
+  inp.setSelectionRange(0,99999);
+  var btn=document.getElementById('pix-copy-btn');
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(inp.value).then(function(){
+      btn.textContent='✓ Copiado!';
+      btn.classList.add('copied');
+      setTimeout(function(){btn.textContent='Copiar';btn.classList.remove('copied');},2500);
+    });
+  } else {
+    try{document.execCommand('copy');}catch(e){}
+    btn.textContent='✓ Copiado!';
+    setTimeout(function(){btn.textContent='Copiar';},2500);
+  }
 }
 
 // ── MODAL ─────────────────────────────────────────────────────────────────────
@@ -1836,6 +2034,76 @@ HTML = f"""<!DOCTYPE html>
 
 <!-- TOAST -->
 <div class="cart-toast" id="cart-toast"></div>
+
+<!-- CHECKOUT — modal dados do comprador -->
+<div class="checkout-overlay" id="checkout-overlay" onclick="if(event.target===this)closeCheckout()">
+  <div class="checkout-box" role="dialog" aria-modal="true" aria-label="Dados para entrega">
+    <button class="checkout-close" onclick="closeCheckout()" aria-label="Fechar">✕</button>
+    <h3>📦 Finalizar Compra</h3>
+    <p class="checkout-sub">Informe seus dados para gerar o PIX</p>
+    <div class="checkout-field">
+      <label for="checkout-name">Nome completo *</label>
+      <input type="text" id="checkout-name" autocomplete="name" placeholder="Seu nome completo" oninput="this.classList.remove('err');document.getElementById('checkout-name-err').classList.remove('show')"/>
+      <span class="checkout-err" id="checkout-name-err"></span>
+    </div>
+    <div class="checkout-field">
+      <label for="checkout-cpf">CPF *</label>
+      <input type="text" id="checkout-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" oninput="this.classList.remove('err');document.getElementById('checkout-cpf-err').classList.remove('show')"/>
+      <span class="checkout-err" id="checkout-cpf-err"></span>
+    </div>
+    <div class="checkout-field">
+      <label for="checkout-email">E-mail *</label>
+      <input type="email" id="checkout-email" autocomplete="email" placeholder="seu@email.com" oninput="this.classList.remove('err');document.getElementById('checkout-email-err').classList.remove('show')"/>
+      <span class="checkout-err" id="checkout-email-err"></span>
+    </div>
+    <div class="checkout-field">
+      <label for="checkout-phone">WhatsApp (opcional)</label>
+      <input type="text" id="checkout-phone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" oninput="this.classList.remove('err');document.getElementById('checkout-phone-err').classList.remove('show')"/>
+      <span class="checkout-err" id="checkout-phone-err"></span>
+    </div>
+    <div class="checkout-total-row">
+      <span class="checkout-total-label">Total a pagar</span>
+      <span class="checkout-total-val" id="checkout-total-val">R$&nbsp;0,00</span>
+    </div>
+    <button class="checkout-btn" id="checkout-submit" onclick="submitCheckout()">
+      <span class="spinner"></span>
+      <span class="btn-label">🔑 Gerar PIX</span>
+    </button>
+    <p style="font-size:10px;color:#bbb;text-align:center;margin-top:10px;">🔒 Pagamento seguro via Pix · Dados criptografados</p>
+  </div>
+</div>
+
+<!-- CHECKOUT — modal PIX -->
+<div class="pix-overlay" id="pix-overlay" onclick="if(event.target===this)closePix()">
+  <div class="pix-box" role="dialog" aria-modal="true" aria-label="Pagamento PIX">
+    <div class="pix-logo">🟢</div>
+    <h3>Pague com PIX</h3>
+    <p class="pix-sub">Escaneie o QR code ou copie o código abaixo</p>
+    <div class="pix-qr">
+      <div id="pix-qr-container" style="width:194px;height:194px;display:flex;align-items:center;justify-content:center;"></div>
+    </div>
+    <p class="pix-total" id="pix-total-val">R$&nbsp;0,00</p>
+    <p class="pix-info">Após o pagamento, você receberá o código de rastreio por e-mail em até 5 minutos.</p>
+    <p class="pix-code-label">Código PIX copia e cola</p>
+    <div class="pix-code-wrap">
+      <input type="text" class="pix-code-input" id="pix-code-input" readonly/>
+      <button class="pix-copy-btn" id="pix-copy-btn" onclick="copyPixCode()">Copiar</button>
+    </div>
+    <div class="pix-steps">
+      <p>Como pagar</p>
+      <ol>
+        <li>Abra o app do seu banco</li>
+        <li>Escolha pagar com <strong>PIX</strong></li>
+        <li>Escaneie o QR code ou cole o código</li>
+        <li>Confirme o valor e finalize</li>
+      </ol>
+    </div>
+    <button class="pix-close-btn" onclick="closePix()">Fechar</button>
+  </div>
+</div>
+
+<!-- QR Code library -->
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
 <script>{JS}</script>
 </body>
