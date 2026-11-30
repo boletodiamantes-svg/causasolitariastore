@@ -1,0 +1,138 @@
+// api/checkout.js — serverless Vercel
+// Recebe carrinho + dados do comprador do frontend,
+// obtém access token OAuth da SyncPay (client_id + client_secret),
+// chama SyncPay /cash-in com esse token,
+// retorna { pix_code, identifier } para o frontend exibir o QR.
+
+const SYNCPAY_AUTH_API = 'https://api.syncpayments.com.br/api/partner/v1/auth-token';
+const SYNCPAY_CASHIN_API = 'https://api.syncpayments.com.br/api/partner/v1/cash-in';
+const STORE_URL   = process.env.STORE_URL || 'https://causasolidariastore.vercel.app';
+
+async function getSyncPayToken(clientId, clientSecret) {
+  const resp = await fetch(SYNCPAY_AUTH_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(`SyncPay auth falhou: ${err?.message || resp.status}`);
+  }
+  const data = await resp.json();
+  if (!data.access_token) throw new Error('SyncPay auth: access_token ausente');
+  return data.access_token;
+}
+
+export default async function handler(req, res) {
+  // Só aceita POST
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const SYNCPAY_CLIENT_ID     = process.env.SYNCPAY_CLIENT_ID;
+  const SYNCPAY_CLIENT_SECRET = process.env.SYNCPAY_CLIENT_SECRET;
+  if (!SYNCPAY_CLIENT_ID || !SYNCPAY_CLIENT_SECRET) {
+    console.error('SYNCPAY_CLIENT_ID / SYNCPAY_CLIENT_SECRET não configurados');
+    return res.status(500).json({ error: 'Configuração de pagamento ausente' });
+  }
+
+  const { cart, coupon, buyer } = req.body || {};
+
+  // Validações básicas
+  if (!Array.isArray(cart) || cart.length === 0) {
+    return res.status(400).json({ error: 'Carrinho vazio' });
+  }
+  if (!buyer || !buyer.name || !buyer.document || !buyer.email) {
+    return res.status(400).json({ error: 'Dados do comprador incompletos' });
+  }
+
+  // ── Calcula total (mesmo cálculo do frontend) ──────────────────────────────
+  const COUPONS = { 'PROMO10': 0.10, 'FRETE20': 0.20 };
+
+  function priceNum(str) {
+    // "R$ 149,90" → 149.90
+    return parseFloat(String(str).replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+  }
+
+  let subtotal = cart.reduce((acc, item) => acc + priceNum(item.price) * (item.qty || 1), 0);
+  let total    = subtotal;
+
+  if (coupon && COUPONS[coupon]) {
+    total = subtotal * (1 - COUPONS[coupon]);
+  }
+
+  // SyncPay espera centavos (inteiro)
+  const amountCents = Math.round(total * 100);
+  if (amountCents < 1) {
+    return res.status(400).json({ error: 'Valor inválido' });
+  }
+
+  // Descrição do pedido
+  const description = cart
+    .map(i => `${i.qty || 1}x ${i.name}`)
+    .join(', ')
+    .slice(0, 200);
+
+  // ── Obtém access token OAuth ───────────────────────────────────────────────
+  let accessToken;
+  try {
+    accessToken = await getSyncPayToken(SYNCPAY_CLIENT_ID, SYNCPAY_CLIENT_SECRET);
+  } catch (err) {
+    console.error('SyncPay auth error:', err.message);
+    return res.status(502).json({ error: 'Falha na autenticação com pagamento' });
+  }
+
+  // ── Chama SyncPay cash-in ──────────────────────────────────────────────────
+  let syncResp;
+  try {
+    const body = {
+      amount:      amountCents,
+      description: description,
+      webhook_url: `${STORE_URL}/api/webhook`,
+      client: {
+        name:     buyer.name.trim(),
+        document: buyer.document.replace(/\D/g, ''),   // CPF só dígitos
+        email:    buyer.email.trim().toLowerCase(),
+        phone:    (buyer.phone || '').replace(/\D/g, '') || undefined,
+      },
+      // metadata extra para o webhook reconstruir o pedido
+      metadata: {
+        cart:   JSON.stringify(cart),
+        coupon: coupon || null,
+        total:  total.toFixed(2),
+      },
+    };
+
+    const response = await fetch(SYNCPAY_CASHIN_API, {
+      method:  'POST',
+      headers: {
+        'Content-Type':  'application/json',
+        'Authorization': `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    syncResp = await response.json();
+
+    if (!response.ok) {
+      console.error('SyncPay error:', syncResp);
+      return res.status(502).json({
+        error: syncResp?.message || 'Erro ao criar cobrança PIX',
+      });
+    }
+  } catch (err) {
+    console.error('Fetch SyncPay falhou:', err);
+    return res.status(502).json({ error: 'Falha de comunicação com pagamento' });
+  }
+
+  const { pix_code, identifier } = syncResp;
+  if (!pix_code) {
+    return res.status(502).json({ error: 'Resposta inválida da SyncPay' });
+  }
+
+  return res.status(200).json({
+    pix_code,
+    identifier,
+    total: total.toFixed(2),
+  });
+}
