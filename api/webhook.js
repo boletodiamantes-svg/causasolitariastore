@@ -5,8 +5,6 @@
 const crypto = require('crypto');
 
 // ─── Cliente Upstash Redis via REST ─────────────────────────────────────────
-// Funciona com qualquer prefixo de variável que o Vercel Storage criar.
-// Ordem de busca: KV_REST_API_* → STORAGE_REST_API_* → KV_URL parsing
 function getKvConfig() {
   const url   = process.env.KV_REST_API_URL   || process.env.STORAGE_REST_API_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.STORAGE_REST_API_TOKEN;
@@ -26,15 +24,12 @@ async function kvGet(key) {
   });
   if (!resp.ok) throw new Error(`KV GET ${resp.status}: ${await resp.text()}`);
   const data = await resp.json();
-  // Upstash REST: { result: "json-string" | null }
   if (data.result === null) return null;
   try { return JSON.parse(data.result); } catch { return data.result; }
 }
 
 async function kvSet(key, value, exSeconds) {
   const { url, token } = getKvConfig();
-  // Upstash REST aceita comandos como path: /set/<key>/<value>?EX=<ttl>
-  // Para valor JSON complexo, usamos o endpoint de pipeline
   const body = JSON.stringify([
     ['SET', key, JSON.stringify(value), 'EX', String(exSeconds)]
   ]);
@@ -50,8 +45,6 @@ async function kvSet(key, value, exSeconds) {
 }
 
 // ─── Geração do código de rastreio ──────────────────────────────────────────
-// Formato Correios simulado: XX000000000BR (2 letras + 9 dígitos + BR)
-// Determinístico: mesmo pagamentoId → mesmo código (safe em retries)
 const PREFIXES = ['RR', 'LC', 'PQ', 'SB', 'LD'];
 
 function gerarCodigoRastreio(seed) {
@@ -81,14 +74,12 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;padding:32px 0;">
     <tr><td align="center">
       <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.08);">
-
         <tr>
           <td style="background:#1a6b1f;padding:28px 32px;text-align:center;">
             <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">&#x2705; Pedido Confirmado!</h1>
             <p style="margin:8px 0 0;color:#a8d5a2;font-size:14px;">Obrigado por comprar na <strong>Causa Solid&#xe1;ria</strong></p>
           </td>
         </tr>
-
         <tr>
           <td style="padding:32px;">
             <p style="margin:0 0 16px;color:#333;font-size:15px;">Ol&#xe1;, <strong>${escHtml(nome)}</strong>! &#x1f44b;</p>
@@ -96,7 +87,6 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
               Seu pagamento foi aprovado e seu pedido j&#xe1; est&#xe1; sendo preparado.
               Use o c&#xf3;digo abaixo para acompanhar a entrega.
             </p>
-
             <div style="background:#f0f9f0;border:2px solid #1a6b1f;border-radius:10px;padding:20px;text-align:center;margin:0 0 24px;">
               <p style="margin:0 0 8px;color:#1a6b1f;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">C&#xf3;digo de Rastreio</p>
               <p style="margin:0 0 12px;color:#1a6b1f;font-size:28px;font-weight:700;letter-spacing:.15em;font-family:monospace;">${escHtml(codigo)}</p>
@@ -104,7 +94,6 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
                 &#x1f69b; Rastrear meu pedido
               </a>
             </div>
-
             <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;margin:0 0 24px;">
               <tr>
                 <td style="background:#f8f8f8;padding:12px 16px;font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:.06em;">
@@ -122,14 +111,12 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
                 </td>
               </tr>
             </table>
-
             <p style="margin:0;color:#999;font-size:12px;text-align:center;line-height:1.6;">
               D&#xfa;vidas? Responda este email.<br>
               <strong>Causa Solid&#xe1;ria</strong> &#x2014; Moda com prop&#xf3;sito &#x1f331;
             </p>
           </td>
         </tr>
-
       </table>
     </td></tr>
   </table>
@@ -200,18 +187,24 @@ module.exports = async function handler(req, res) {
     req.on('error', reject);
   });
 
-  const signature = req.headers['x-syncpay-signature'] || req.headers['x-webhook-signature'] || '';
-
-  if (!verificarAssinatura(rawBody, signature)) {
-    console.error('[webhook] Assinatura inválida');
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
   let payload;
   try {
     payload = JSON.parse(rawBody);
   } catch {
     return res.status(400).json({ error: 'JSON inválido' });
+  }
+
+  // Payload de teste do SyncPay — retorna 200 sem processar
+  if (payload.test === true || payload.message === 'This is a test webhook payload.') {
+    console.log('[webhook] Payload de teste recebido — OK');
+    return res.status(200).json({ ok: true, action: 'test_received' });
+  }
+
+  const signature = req.headers['x-syncpay-signature'] || req.headers['x-webhook-signature'] || '';
+
+  if (!verificarAssinatura(rawBody, signature)) {
+    console.error('[webhook] Assinatura inválida');
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   if (payload.status !== 'completed') {
@@ -228,7 +221,6 @@ module.exports = async function handler(req, res) {
 
   const codigo = gerarCodigoRastreio(pagamentoId);
 
-  // Idempotência: já processado?
   const jaExiste = await kvGet(`pedido:${codigo}`);
   if (jaExiste) {
     console.log(`[webhook] Já processado: ${codigo}`);
@@ -250,7 +242,6 @@ module.exports = async function handler(req, res) {
     criadoEm: new Date().toISOString()
   };
 
-  // Salva no KV: TTL 90 dias
   await kvSet(`pedido:${codigo}`, pedido, 7776000);
 
   const storeUrl = process.env.STORE_URL || 'https://causasolidariastore.vercel.app';
@@ -267,7 +258,6 @@ module.exports = async function handler(req, res) {
     });
     console.log(`[webhook] Email enviado para ${client.email} — código ${codigo}`);
   } catch (err) {
-    // Email falhou mas pedido já salvo — não retorna erro (evita retry duplicado da SyncPay)
     console.error('[webhook] Erro ao enviar email:', err.message);
   }
 
