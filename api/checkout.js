@@ -114,12 +114,19 @@ export default async function handler(req, res) {
       body: JSON.stringify(body),
     });
 
-    syncResp = await response.json();
+    const rawCashin = await response.text();
+    console.error(`SyncPay cashin status=${response.status} body=${rawCashin.slice(0, 500)}`);
+    console.error(`SyncPay cashin body_sent=${JSON.stringify(body)}`);
+
+    try { syncResp = JSON.parse(rawCashin); } catch(e) {
+      return res.status(502).json({ error: 'Resposta não-JSON do cash-in', detail: rawCashin.slice(0, 300) });
+    }
 
     if (!response.ok) {
       console.error('SyncPay error:', syncResp);
       return res.status(502).json({
         error: syncResp?.message || 'Erro ao criar cobrança PIX',
+        detail: JSON.stringify(syncResp),
       });
     }
   } catch (err) {
