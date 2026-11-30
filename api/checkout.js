@@ -1,4 +1,4 @@
-// api/checkout.js — serverless Vercel
+// api/checkout.js — serverless Vercel v2
 // Recebe carrinho + dados do comprador do frontend,
 // obtém access token OAuth da SyncPay (client_id + client_secret),
 // chama SyncPay /cash-in com esse token,
@@ -14,11 +14,13 @@ async function getSyncPayToken(clientId, clientSecret) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
   });
+  const rawText = await resp.text();
+  console.error(`SyncPay auth status=${resp.status} body=${rawText.slice(0, 300)}`);
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({}));
-    throw new Error(`SyncPay auth falhou: ${err?.message || resp.status}`);
+    throw new Error(`SyncPay auth falhou: status=${resp.status} body=${rawText.slice(0, 200)}`);
   }
-  const data = await resp.json();
+  let data;
+  try { data = JSON.parse(rawText); } catch(e) { throw new Error(`SyncPay auth: resposta não é JSON: ${rawText.slice(0, 200)}`); }
   if (!data.access_token) throw new Error('SyncPay auth: access_token ausente');
   return data.access_token;
 }
@@ -78,8 +80,8 @@ export default async function handler(req, res) {
   try {
     accessToken = await getSyncPayToken(SYNCPAY_CLIENT_ID, SYNCPAY_CLIENT_SECRET);
   } catch (err) {
-    console.error('SyncPay auth error:', err.message);
-    return res.status(502).json({ error: 'Falha na autenticação com pagamento' });
+    console.error('SyncPay auth error:', err.message, err.cause || '');
+    return res.status(502).json({ error: 'Falha na autenticação com pagamento', detail: err.message });
   }
 
   // ── Chama SyncPay cash-in ──────────────────────────────────────────────────
@@ -112,17 +114,24 @@ export default async function handler(req, res) {
       body: JSON.stringify(body),
     });
 
-    syncResp = await response.json();
+    const rawCashin = await response.text();
+    console.error(`SyncPay cashin status=${response.status} body=${rawCashin.slice(0, 500)}`);
+    console.error(`SyncPay cashin body_sent=${JSON.stringify(body)}`);
+
+    try { syncResp = JSON.parse(rawCashin); } catch(e) {
+      return res.status(502).json({ error: 'Resposta não-JSON do cash-in', detail: rawCashin.slice(0, 300) });
+    }
 
     if (!response.ok) {
       console.error('SyncPay error:', syncResp);
       return res.status(502).json({
         error: syncResp?.message || 'Erro ao criar cobrança PIX',
+        detail: JSON.stringify(syncResp),
       });
     }
   } catch (err) {
-    console.error('Fetch SyncPay falhou:', err);
-    return res.status(502).json({ error: 'Falha de comunicação com pagamento' });
+    console.error('Fetch SyncPay cashin falhou:', err.message, err.cause || '');
+    return res.status(502).json({ error: 'Falha de comunicação com pagamento', detail: err.message });
   }
 
   const { pix_code, identifier } = syncResp;
