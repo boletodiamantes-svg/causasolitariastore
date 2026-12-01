@@ -2849,10 +2849,10 @@ async function submitCard(){
   var installments=parseInt(document.getElementById('ck-card-install').value,10)||1;
 
   try {
-    // 1. tokeniza no browser direto na SyncPay (dados não passam pelo nosso servidor)
-    var tkRes=await fetch('https://api.syncpayments.com.br/api/public/v1/card-tokens',{
+    // 1. tokeniza via nosso backend (evita CORS — a chave pública fica no servidor)
+    var tkRes=await fetch('/api/tokenize-card',{
       method:'POST',
-      headers:{'Content-Type':'application/json','X-Public-Key':SYNCPAY_PK},
+      headers:{'Content-Type':'application/json'},
       body:JSON.stringify({card:{
         number:num,
         holder_name:holder,
@@ -2862,9 +2862,9 @@ async function submitCard(){
       }})
     });
     var tkData=await tkRes.json();
-    if(!tkRes.ok) throw new Error((tkData.message||tkData.error||'Erro ao tokenizar cartão.'));
-    var token=tkData.data&&tkData.data.token;
-    if(!token) throw new Error('Token não retornado pela SyncPay.');
+    if(!tkRes.ok) throw new Error((tkData.error||'Erro ao tokenizar cartão.'));
+    var token=tkData.token;
+    if(!token) throw new Error('Token não retornado.');
 
     // 2. envia token + dados para o backend cobrar
     btn.textContent='Processando…';
