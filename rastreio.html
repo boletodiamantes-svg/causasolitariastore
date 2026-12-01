@@ -567,6 +567,22 @@ rastrear = function(){
     _atualizarBadge();
   }
 };
+
+// Auto-rastreia se ?cod= vier na URL (link do email)
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  var cod = (params.get('cod') || '').toUpperCase().trim();
+  if(cod){
+    var input = document.getElementById('cod-input');
+    if(input) input.value = cod;
+    // aguarda o DOM estar pronto
+    if(document.readyState === 'loading'){
+      document.addEventListener('DOMContentLoaded', rastrear);
+    } else {
+      rastrear();
+    }
+  }
+})();
 </script>
 </body>
 </html>
