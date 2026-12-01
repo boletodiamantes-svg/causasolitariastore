@@ -22,6 +22,8 @@ export default async function handler(req, res) {
       headers: {
         'Content-Type': 'application/json',
         'X-Public-Key': SYNCPAY_PUBLIC_KEY,
+        'Origin': 'https://causasolidariastore.vercel.app',
+        'Referer': 'https://causasolidariastore.vercel.app/',
       },
       body: JSON.stringify({
         card: { number, holder_name, expiry_month, expiry_year, cvv },
