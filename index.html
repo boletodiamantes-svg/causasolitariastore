@@ -451,7 +451,12 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
 .ck-pix-code{width:100%;box-sizing:border-box;border:1.5px solid #ccc;border-radius:8px;padding:10px 12px;font-size:11px;font-family:monospace;color:#333;background:#fafafa;word-break:break-all;resize:none;}
 .ck-copy-btn{background:#111;color:#fff;border:none;border-radius:8px;padding:11px 24px;font-family:'Barlow',sans-serif;font-size:13px;font-weight:800;letter-spacing:.05em;cursor:pointer;transition:background .15s;}
 .ck-copy-btn:hover{background:#1a6b1f;}
-/* iFrame cartão */
+/* formulário cartão próprio */
+.ck-card-form{margin-top:4px;}
+.ck-card-num{font-family:monospace;letter-spacing:.08em;font-size:15px;}
+.ck-card-brand{font-size:18px;position:absolute;right:12px;top:50%;transform:translateY(-50%);}
+.ck-field-rel{position:relative;}
+/* iFrame cartão (mantido mas não usado) */
 .ck-iframe-modal{display:flex;align-items:center;justify-content:center;}
 .ck-iframe-box{background:#fff;border-radius:16px;width:100%;max-width:480px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.22);}
 .ck-iframe-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #ececec;}
@@ -2375,6 +2380,9 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
             <div class="ck-field">
               <label>Número *</label>
               <input id="ck-number" type="text" placeholder="123"/>
+              <label style="display:flex;align-items:center;gap:5px;margin-top:5px;font-size:11px;font-weight:600;color:#777;text-transform:none;letter-spacing:0;cursor:pointer">
+                <input type="checkbox" id="ck-sn" onchange="toggleSN(this)"/> Sem número (S/N)
+              </label>
             </div>
             <div class="ck-field">
               <label>Complemento</label>
@@ -2403,8 +2411,33 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
       <div class="ck-err" id="ck-err"></div>
       <!-- botão PIX (oculto quando no tab cartão) -->
       <button class="ck-submit" id="ck-submit-pix" onclick="submitPix()">🔑 Gerar PIX</button>
-      <!-- botão Cartão -->
-      <button class="ck-submit" id="ck-submit-card" style="display:none" onclick="openCardIframe()">💳 Pagar com Cartão</button>
+      <!-- formulário cartão inline -->
+      <div id="ck-card-form" class="ck-card-form" style="display:none">
+        <div class="ck-field ck-field-rel">
+          <label>Número do cartão *</label>
+          <input id="ck-card-num" class="ck-card-num" type="text" placeholder="0000 0000 0000 0000" maxlength="19" autocomplete="cc-number" oninput="maskCardNum(this)"/>
+          <span class="ck-card-brand" id="ck-card-brand"></span>
+        </div>
+        <div class="ck-field">
+          <label>Nome no cartão *</label>
+          <input id="ck-card-holder" type="text" placeholder="MARIA DA SILVA" autocomplete="cc-name" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"/>
+        </div>
+        <div class="ck-row2">
+          <div class="ck-field">
+            <label>Validade *</label>
+            <input id="ck-card-expiry" type="text" placeholder="MM/AA" maxlength="5" autocomplete="cc-exp" oninput="maskExpiry(this)"/>
+          </div>
+          <div class="ck-field">
+            <label>CVV *</label>
+            <input id="ck-card-cvv" type="text" placeholder="123" maxlength="4" autocomplete="cc-csc" oninput="this.value=this.value.replace(/\D/g,'')"/>
+          </div>
+        </div>
+        <div class="ck-field">
+          <label>Parcelas</label>
+          <select id="ck-card-install" style="width:100%;box-sizing:border-box;border:1.5px solid #d8d8d8;border-radius:8px;padding:11px 13px;font-size:14px;font-family:'Inter',sans-serif;outline:none;color:#222;background:#fff"></select>
+        </div>
+        <button class="ck-submit" id="ck-submit-card" onclick="submitCard()">💳 Pagar com Cartão</button>
+      </div>
       <!-- resultado PIX -->
       <div class="ck-pix-result" id="ck-pix-result">
         <p class="ck-pix-label">Escaneie o QR Code ou copie o código PIX:</p>
@@ -2701,17 +2734,18 @@ function switchPayTab(tab){
   // bloqueia PIX se total > 1000
   if(tab==='pix' && calcOrderTotal()>1000){
     document.getElementById('ck-pix-warn').classList.add('show');
-    return; // não troca de aba
+    return;
   }
   _ckPayTab=tab;
   document.getElementById('tab-pix').classList.toggle('active', tab==='pix');
   document.getElementById('tab-card').classList.toggle('active', tab==='card');
   document.getElementById('ck-submit-pix').style.display=(tab==='pix')?'':'none';
-  document.getElementById('ck-submit-card').style.display=(tab==='card')?'':'none';
+  document.getElementById('ck-card-form').style.display=(tab==='card')?'':'none';
   if(tab==='pix'){
     document.getElementById('ck-pix-result').classList.remove('show');
     document.getElementById('ck-pix-result').style.display='none';
   }
+  if(tab==='card'){ populateInstallments(); }
 }
 
 function ckBuyerData(){
@@ -2744,6 +2778,109 @@ function maskPhone(el){
   if(v.length>6) v='('+v.slice(0,2)+') '+v.slice(2,7)+'-'+v.slice(7);
   else if(v.length>2) v='('+v.slice(0,2)+') '+v.slice(2);
   el.value=v;
+}
+
+function toggleSN(cb){
+  var inp=document.getElementById('ck-number');
+  if(cb.checked){ inp.value='S/N'; inp.disabled=true; }
+  else { inp.value=''; inp.disabled=false; inp.focus(); }
+}
+
+function maskCardNum(el){
+  var v=el.value.replace(/\D/g,'').slice(0,16);
+  el.value=v.replace(/(.{4})/g,'$1 ').trim();
+  // detecta bandeira
+  var brand='';
+  if(/^4/.test(v)) brand='💳 Visa';
+  else if(/^5[1-5]/.test(v)||/^2[2-7]/.test(v)) brand='💳 Master';
+  else if(/^3[47]/.test(v)) brand='💳 Amex';
+  else if(/^6(?:011|5)/.test(v)) brand='💳 Elo';
+  document.getElementById('ck-card-brand').textContent=brand?brand.split(' ')[0]:'';
+}
+
+function maskExpiry(el){
+  var v=el.value.replace(/\D/g,'').slice(0,4);
+  if(v.length>2) v=v.slice(0,2)+'/'+v.slice(2);
+  el.value=v;
+}
+
+function populateInstallments(){
+  var total=calcOrderTotal();
+  var sel=document.getElementById('ck-card-install');
+  sel.innerHTML='';
+  for(var i=1;i<=12;i++){
+    var val=(total/i).toFixed(2);
+    var opt=document.createElement('option');
+    opt.value=i;
+    opt.textContent=i+'x de R$ '+val.replace('.',',')+' '+(i===1?'(sem juros)':'');
+    sel.appendChild(opt);
+  }
+}
+
+function ckValidateCard(){
+  var num=document.getElementById('ck-card-num').value.replace(/\D/g,'');
+  var holder=(document.getElementById('ck-card-holder').value||'').trim();
+  var expiry=document.getElementById('ck-card-expiry').value;
+  var cvv=document.getElementById('ck-card-cvv').value.replace(/\D/g,'');
+  if(num.length<13||num.length>16) return 'Número do cartão inválido.';
+  if(!holder||holder.split(' ').length<2) return 'Informe o nome completo como no cartão.';
+  if(!/^\d{2}\/\d{2}$/.test(expiry)) return 'Validade inválida (MM/AA).';
+  var parts=expiry.split('/');
+  var mm=parseInt(parts[0],10), yy=parseInt(parts[1],10)+2000;
+  var now=new Date(); var nowY=now.getFullYear(), nowM=now.getMonth()+1;
+  if(mm<1||mm>12||yy<nowY||(yy===nowY&&mm<nowM)) return 'Cartão vencido.';
+  if(cvv.length<3) return 'CVV inválido.';
+  return null;
+}
+
+async function submitCard(){
+  var err=ckValidateBuyer()||ckValidateAddress()||ckValidateCard();
+  if(err){ ckShowErr(err); return; }
+  ckShowErr('');
+  var btn=document.getElementById('ck-submit-card');
+  btn.disabled=true; btn.textContent='Processando…';
+
+  var num=document.getElementById('ck-card-num').value.replace(/\D/g,'');
+  var holder=document.getElementById('ck-card-holder').value.trim();
+  var expiry=document.getElementById('ck-card-expiry').value.split('/');
+  var cvv=document.getElementById('ck-card-cvv').value.replace(/\D/g,'');
+  var installments=parseInt(document.getElementById('ck-card-install').value,10)||1;
+
+  try {
+    // envia dados do cartão para o backend (nunca saem do servidor em log)
+    var buyer=Object.assign(ckBuyerData(),{address:ckAddressData()});
+    var res=await fetch('/api/amplopay-card',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        card:{
+          number:num,
+          holderName:holder,
+          expMonth:expiry[0],
+          expYear:'20'+expiry[1],
+          cvv:cvv
+        },
+        buyer:buyer,
+        cart:cart,
+        coupon:couponApplied,
+        installments:installments
+      })
+    });
+    var data=await res.json();
+    if(!res.ok) throw new Error(data.error||'Erro ao processar pagamento.');
+
+    // sucesso
+    btn.textContent='✅ Pagamento enviado!';
+    ckShowErr('');
+    document.getElementById('ck-card-form').innerHTML='<p style="text-align:center;color:#1a6b1f;font-weight:700;padding:20px 0">✅ Pagamento enviado!<br><span style="font-size:12px;color:#555;font-weight:400">Você receberá a confirmação por e-mail.</span></p>';
+    setTimeout(function(){
+      closeCheckoutModal();
+      cart=[]; couponApplied=null; renderCart(); updateFab();
+    },3000);
+  } catch(e){
+    btn.disabled=false; btn.textContent='💳 Pagar com Cartão';
+    ckShowErr(e.message||'Erro desconhecido.');
+  }
 }
 
 function maskCEP(el){
@@ -2840,6 +2977,8 @@ async function submitPix(){
     var prEl=document.getElementById('ck-pix-result');
     prEl.style.display='flex'; prEl.classList.add('show');
     btn.textContent='✓ PIX gerado';
+    // scroll do modal até o QR code
+    setTimeout(function(){ prEl.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 80);
   } catch(e) {
     btn.disabled=false;
     btn.textContent='🔑 Gerar PIX';
@@ -2848,7 +2987,7 @@ async function submitPix(){
 }
 
 // ── CARD via iFrame SyncPay ───────────────────────────────────────────────────
-var SYNCPAY_PUBLIC_KEY='bb0f14ea-c434-4e5e-b249-342da61fee72';
+var SYNCPAY_PUBLIC_KEY='pk_live_J0s8O58bovb9TV9s8fgQCSWn5Ih58kfQ';
 
 function openCardIframe(){
   var err=ckValidateBuyer()||ckValidateAddress();
