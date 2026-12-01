@@ -103,23 +103,41 @@ export default async function handler(req, res) {
       },
     },
     clientIp,
-    card: {
-      number: String(card.number).replace(/\D/g, ''),
-      holderName: String(card.holderName).trim(),
-      expirationMonth: String(card.expMonth).replace(/\D/g, '').padStart(2, '0'),
-      expirationYear: String(card.expYear).replace(/\D/g, '').slice(-2),
-      cvv: String(card.cvv).replace(/\D/g, ''),
-      brand: (() => {
-        const n = String(card.number).replace(/\D/g, '');
-        if (/^4/.test(n)) return 'visa';
-        if (/^5[1-5]/.test(n) || /^2(2[2-9][1-9]|[3-6]\d{2}|7[01]\d|720)/.test(n)) return 'mastercard';
-        if (/^3[47]/.test(n)) return 'amex';
-        if (/^(606282|3841)/.test(n)) return 'hipercard';
-        if (/^(384100|384140|384160|606282|637095|637568|637599|637612|637653)/.test(n)) return 'hipercard';
-        if (/^(4011|4312|4389|4514|4576|5041|5066|5090|6277|6362|6516|6550)/.test(n)) return 'elo';
-        return 'visa'; // fallback seguro
-      })(),
-    },
+    card: (() => {
+      const rawNum = String(card.number).replace(/\D/g, '');
+      const month2 = String(card.expMonth).replace(/\D/g, '').padStart(2, '0');
+      const year2  = String(card.expYear).replace(/\D/g, '').slice(-2);
+      const year4  = year2.length === 2 ? '20' + year2 : year2;
+      const cvv    = String(card.cvv).replace(/\D/g, '');
+      const holder = String(card.holderName).trim();
+      const brand  = (() => {
+        if (/^4/.test(rawNum)) return 'visa';
+        if (/^5[1-5]/.test(rawNum) || /^2(2[2-9][1-9]|[3-6]\d{2}|7[01]\d|720)/.test(rawNum)) return 'mastercard';
+        if (/^3[47]/.test(rawNum)) return 'amex';
+        if (/^(606282|384100|384140|384160|637095|637568|637599|637612|637653)/.test(rawNum)) return 'hipercard';
+        if (/^(4011|4312|4389|4514|4576|5041|5066|5090|6277|6362|6516|6550)/.test(rawNum)) return 'elo';
+        return 'visa';
+      })();
+      // Envia todas as variantes de nome para cobrir o schema sem docs
+      return {
+        number: rawNum,
+        holderName: holder,
+        holder_name: holder,
+        // variantes de mês
+        expirationMonth: month2,
+        expMonth: month2,
+        exp_month: month2,
+        // variantes de ano (2 e 4 dígitos)
+        expirationYear: year2,
+        expYear: year4,
+        exp_year: year4,
+        // cvv
+        cvv,
+        cvc: cvv,
+        // bandeira
+        brand,
+      };
+    })(),
     products,
     metadata: {
       orderId: identifier,
