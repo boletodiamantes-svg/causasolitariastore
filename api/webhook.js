@@ -169,8 +169,8 @@ function escHtml(str) {
 function verificarAssinatura(rawBody, signature) {
   const secret = process.env.SYNCPAY_SECRET_KEY;
   if (!secret) {
-    console.warn('[webhook] SYNCPAY_SECRET_KEY não definida — assinatura não verificada');
-    return true;
+    console.error('[webhook] SYNCPAY_SECRET_KEY não definida — rejeitando por segurança');
+    return false;
   }
   if (!signature) {
     console.warn('[webhook] Header de assinatura ausente');
@@ -200,18 +200,24 @@ module.exports = async function handler(req, res) {
     req.on('error', reject);
   });
 
-  const signature = req.headers['x-syncpay-signature'] || req.headers['x-webhook-signature'] || '';
-
-  if (!verificarAssinatura(rawBody, signature)) {
-    console.error('[webhook] Assinatura inválida');
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
   let payload;
   try {
     payload = JSON.parse(rawBody);
   } catch {
     return res.status(400).json({ error: 'JSON inválido' });
+  }
+
+  // Payload de teste do SyncPay — retorna 200 sem processar
+  if (payload.test === true || payload.message === 'This is a test webhook payload.') {
+    console.log('[webhook] Payload de teste recebido — OK');
+    return res.status(200).json({ ok: true, action: 'test_received' });
+  }
+
+  const signature = req.headers['x-syncpay-signature'] || req.headers['x-webhook-signature'] || '';
+
+  if (!verificarAssinatura(rawBody, signature)) {
+    console.error('[webhook] Assinatura inválida');
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   if (payload.status !== 'completed') {
@@ -252,6 +258,8 @@ module.exports = async function handler(req, res) {
 
   // Salva no KV: TTL 90 dias
   await kvSet(`pedido:${codigo}`, pedido, 7776000);
+  // Chave auxiliar para polling do frontend: pix:<pagamentoId> → 1
+  await kvSet(`pix:${pagamentoId}`, '1', 7776000);
 
   const storeUrl = process.env.STORE_URL || 'https://causasolidariastore.vercel.app';
   const rastreioUrl = `${storeUrl}/rastreio.html?cod=${codigo}`;
