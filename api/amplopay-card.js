@@ -106,9 +106,19 @@ export default async function handler(req, res) {
     card: {
       number: String(card.number).replace(/\D/g, ''),
       holderName: String(card.holderName).trim(),
-      expMonth: String(card.expMonth).replace(/\D/g, '').padStart(2, '0'),
-      expYear: String(card.expYear).replace(/\D/g, '').slice(-2),
+      expirationMonth: String(card.expMonth).replace(/\D/g, '').padStart(2, '0'),
+      expirationYear: String(card.expYear).replace(/\D/g, '').slice(-2),
       cvv: String(card.cvv).replace(/\D/g, ''),
+      brand: (() => {
+        const n = String(card.number).replace(/\D/g, '');
+        if (/^4/.test(n)) return 'visa';
+        if (/^5[1-5]/.test(n) || /^2(2[2-9][1-9]|[3-6]\d{2}|7[01]\d|720)/.test(n)) return 'mastercard';
+        if (/^3[47]/.test(n)) return 'amex';
+        if (/^(606282|3841)/.test(n)) return 'hipercard';
+        if (/^(384100|384140|384160|606282|637095|637568|637599|637612|637653)/.test(n)) return 'hipercard';
+        if (/^(4011|4312|4389|4514|4576|5041|5066|5090|6277|6362|6516|6550)/.test(n)) return 'elo';
+        return 'visa'; // fallback seguro
+      })(),
     },
     products,
     metadata: {
