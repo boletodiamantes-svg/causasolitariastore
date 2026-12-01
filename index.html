@@ -2375,6 +2375,9 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
             <div class="ck-field">
               <label>Número *</label>
               <input id="ck-number" type="text" placeholder="123"/>
+              <label style="display:flex;align-items:center;gap:5px;margin-top:5px;font-size:11px;font-weight:600;color:#777;text-transform:none;letter-spacing:0;cursor:pointer">
+                <input type="checkbox" id="ck-sn" onchange="toggleSN(this)"/> Sem número (S/N)
+              </label>
             </div>
             <div class="ck-field">
               <label>Complemento</label>
@@ -2746,6 +2749,12 @@ function maskPhone(el){
   el.value=v;
 }
 
+function toggleSN(cb){
+  var inp=document.getElementById('ck-number');
+  if(cb.checked){ inp.value='S/N'; inp.disabled=true; }
+  else { inp.value=''; inp.disabled=false; inp.focus(); }
+}
+
 function maskCEP(el){
   var v=el.value.replace(/\D/g,'').slice(0,8);
   if(v.length>5) v=v.slice(0,5)+'-'+v.slice(5);
@@ -2840,6 +2849,8 @@ async function submitPix(){
     var prEl=document.getElementById('ck-pix-result');
     prEl.style.display='flex'; prEl.classList.add('show');
     btn.textContent='✓ PIX gerado';
+    // scroll do modal até o QR code
+    setTimeout(function(){ prEl.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 80);
   } catch(e) {
     btn.disabled=false;
     btn.textContent='🔑 Gerar PIX';
