@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { token, buyer, cart, coupon } = req.body || {};
+  const { token, buyer, cart, coupon, installments: rawInstallments } = req.body || {};
 
   // validações básicas
   if (!token || typeof token !== 'string') {
@@ -85,7 +85,7 @@ export default async function handler(req, res) {
   const payload = {
     amount: total,                // reais (float) — diferente do iFrame que usa centavos
     description,
-    installments: 1,
+    installments: (Number.isInteger(rawInstallments) && rawInstallments >= 1 && rawInstallments <= 12) ? rawInstallments : 1,
     webhook_url: WEBHOOK_URL,
     card: { token },
     client: {
