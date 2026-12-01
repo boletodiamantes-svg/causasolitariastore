@@ -44,12 +44,14 @@ export default async function handler(req, res) {
   if (!Array.isArray(cart) || cart.length === 0) {
     return res.status(400).json({ error: 'Carrinho vazio' });
   }
+  // aceita tanto buyer.document (campo legado) quanto buyer.cpf (novo frontend)
+  if (buyer && !buyer.document && buyer.cpf) buyer.document = buyer.cpf;
   if (!buyer || !buyer.name || !buyer.document || !buyer.email) {
     return res.status(400).json({ error: 'Dados do comprador incompletos' });
   }
 
   // ── Calcula total (mesmo cálculo do frontend) ──────────────────────────────
-  const COUPONS = { 'PROMO10': 0.10, 'FRETE20': 0.20 };
+  const COUPONS = { 'DESCONTO10': 0.10, 'PROMO10': 0.10, 'FRETE20': 0.20 };
 
   function priceNum(str) {
     // "R$ 149,90" → 149.90
