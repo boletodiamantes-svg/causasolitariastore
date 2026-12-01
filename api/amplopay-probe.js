@@ -1,64 +1,14 @@
-// api/amplopay-probe.js — DIAGNÓSTICO TEMPORÁRIO v3
-// REMOVER após encontrar o schema correto
-
+// api/amplopay-probe.js — DIAGNÓSTICO TEMPORÁRIO v4
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
-
   const publicKey = process.env.AMPLOPAY_PUBLIC_KEY;
   const secretKey = process.env.AMPLOPAY_SECRET_KEY;
   if (!publicKey || !secretKey) return res.status(500).json({ error: 'keys ausentes' });
-
   const BASE = 'https://app.amplopay.com/api/v1';
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    'x-public-key': publicKey,
-    'x-secret-key': secretKey,
-  };
-  const pubOnly = {
-    'Content-Type': 'application/json',
-    'x-public-key': publicKey,
-  };
+  const auth = { 'Content-Type': 'application/json', 'x-public-key': publicKey, 'x-secret-key': secretKey };
+  const pub  = { 'Content-Type': 'application/json', 'x-public-key': publicKey };
 
-  const card = {
-    number: '4111111111111111',
-    holderName: 'TESTE SILVA',
-    expirationMonth: '12',
-    expirationYear: '28',
-    cvv: '123',
-    brand: 'visa',
-  };
-
-  // Fase 1: descoberta de endpoint de tokenização via GET (405 = existe, 404 = não existe)
-  const discoveryPaths = [
-    '/gateway/card/tokenize',
-    '/gateway/card/token',
-    '/gateway/tokenize',
-    '/gateway/token',
-    '/card/tokenize',
-    '/card/token',
-    '/tokenize',
-    '/token',
-    '/gateway/card',
-    '/gateway/card/encrypt',
-    '/encrypt',
-    '/gateway/encrypt',
-    '/card/encrypt',
-  ];
-
-  const discoveryResults = [];
-  for (const path of discoveryPaths) {
-    const url = BASE + path;
-    // GET com auth
-    try {
-      const r = await fetch(url, { method: 'GET', headers: authHeaders });
-      discoveryResults.push({ path, method: 'GET', status: r.status });
-    } catch (e) {
-      discoveryResults.push({ path, method: 'GET', error: e.message });
-    }
-  }
-
-  // Fase 2: o endpoint /gateway/card/receive com payload mínimo só com token vazio
-  // para ver o que mais o validador reclama (outros campos faltando)
+  // CPF válido para teste
   const base = {
     identifier: 'probe_' + Date.now(),
     amount: 1,
@@ -67,7 +17,7 @@ export default async function handler(req, res) {
       name: 'Teste Silva',
       email: 'teste@teste.com',
       phone: '11999999999',
-      document: '12345678901',
+      document: '529.982.247-25', // CPF válido
       address: {
         street: 'Rua Teste', number: '1', complement: '',
         neighborhood: 'Centro', city: 'Sao Paulo',
@@ -78,47 +28,45 @@ export default async function handler(req, res) {
     products: [{ id: 'teste', name: 'Produto Teste', price: 1, amount: 1, quantity: 1 }],
   };
 
-  const tokenProbes = [];
+  const results = [];
 
-  // token vazio string
+  const probe = async (label, headers, body) => {
+    try {
+      const r = await fetch(BASE + '/gateway/card/receive', {
+        method: 'POST', headers, body: JSON.stringify(body),
+      });
+      let bd; try { bd = await r.json(); } catch { bd = null; }
+      results.push({ label, status: r.status, body: bd });
+    } catch (e) { results.push({ label, error: e.message }); }
+  };
+
+  // token fake com CPF válido — ver se o erro muda
+  await probe('token fake + CPF válido', auth, { ...base, card: { token: 'fake_token_123' } });
+
+  // token fake sem pontuação no CPF
+  const base2 = { ...base, client: { ...base.client, document: '52998224725' } };
+  await probe('token fake + CPF sem pontuação', auth, { ...base2, card: { token: 'fake_token_123' } });
+
+  // Tenta tokenizar via public key em POST /gateway/card/receive com só public key
+  // (alguns gateways usam pk para tokenizar no mesmo endpoint com payload diferente)
+  await probe('token fake pubOnly', pub, { ...base2, card: { token: 'fake_token_123' } });
+
+  // Testa se existe endpoint de tokenização na v2
+  for (const path of ['/v2/gateway/card/token', '/v2/card/token', '/v2/tokenize']) {
+    const url = 'https://app.amplopay.com/api' + path;
+    try {
+      const r = await fetch(url, { method: 'POST', headers: auth, body: JSON.stringify({ card: { number: '4111111111111111', holderName: 'TESTE SILVA', expirationMonth: '12', expirationYear: '28', cvv: '123' } }) });
+      let bd; try { bd = await r.json(); } catch { bd = null; }
+      results.push({ label: 'POST ' + path, status: r.status, body: bd });
+    } catch (e) { results.push({ label: 'POST ' + path, error: e.message }); }
+  }
+
+  // Testa GET no endpoint principal pra ver se tem documentação inline
   try {
-    const r = await fetch(BASE + '/gateway/card/receive', {
-      method: 'POST', headers: authHeaders,
-      body: JSON.stringify({ ...base, card: { token: '' } }),
-    });
-    let body; try { body = await r.json(); } catch { body = null; }
-    tokenProbes.push({ label: 'card.token vazio string', status: r.status, body });
-  } catch (e) { tokenProbes.push({ label: 'card.token vazio string', error: e.message }); }
+    const r = await fetch(BASE + '/gateway/card/receive', { method: 'GET', headers: auth });
+    let bd; try { bd = await r.json(); } catch { bd = null; }
+    results.push({ label: 'GET /gateway/card/receive', status: r.status, body: bd });
+  } catch (e) { results.push({ label: 'GET /gateway/card/receive', error: e.message }); }
 
-  // token = "fake_token_123"
-  try {
-    const r = await fetch(BASE + '/gateway/card/receive', {
-      method: 'POST', headers: authHeaders,
-      body: JSON.stringify({ ...base, card: { token: 'fake_token_123' } }),
-    });
-    let body; try { body = await r.json(); } catch { body = null; }
-    tokenProbes.push({ label: 'card.token fake string', status: r.status, body });
-  } catch (e) { tokenProbes.push({ label: 'card.token fake string', error: e.message }); }
-
-  // token com todos os campos raw também
-  try {
-    const r = await fetch(BASE + '/gateway/card/receive', {
-      method: 'POST', headers: authHeaders,
-      body: JSON.stringify({ ...base, card: { token: 'fake_token_123', ...card } }),
-    });
-    let body; try { body = await r.json(); } catch { body = null; }
-    tokenProbes.push({ label: 'card.token fake + campos raw', status: r.status, body });
-  } catch (e) { tokenProbes.push({ label: 'card.token fake + campos raw', error: e.message }); }
-
-  // sem campo card nenhum — ver erro base
-  try {
-    const r = await fetch(BASE + '/gateway/card/receive', {
-      method: 'POST', headers: authHeaders,
-      body: JSON.stringify({ ...base }),
-    });
-    let body; try { body = await r.json(); } catch { body = null; }
-    tokenProbes.push({ label: 'sem card nenhum', status: r.status, body });
-  } catch (e) { tokenProbes.push({ label: 'sem card nenhum', error: e.message }); }
-
-  return res.status(200).json({ discovery: discoveryResults, tokenProbes });
+  return res.status(200).json({ results });
 }
