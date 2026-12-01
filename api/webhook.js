@@ -70,7 +70,7 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
   if (!RESEND_API_KEY) throw new Error('RESEND_API_KEY não configurada');
 
   const produtosHtml = (produtos || [])
-    .map(p => `<li style="margin:4px 0;">${escHtml(p.name)} — R$ ${Number(p.amount).toFixed(2)}</li>`)
+    .map(p => `<li style="margin:4px 0;">${escHtml(p.name)} &mdash; R$ ${Number(p.amount).toFixed(2)}</li>`)
     .join('');
 
   const html = `
@@ -93,18 +93,56 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
           <td style="padding:32px;">
             <p style="margin:0 0 16px;color:#333;font-size:15px;">Ol&#xe1;, <strong>${escHtml(nome)}</strong>! &#x1f44b;</p>
             <p style="margin:0 0 24px;color:#555;font-size:14px;line-height:1.6;">
-              Seu pagamento foi aprovado e seu pedido j&#xe1; est&#xe1; sendo preparado.
-              Use o c&#xf3;digo abaixo para acompanhar a entrega.
+              Seu pagamento foi aprovado e seu pedido j&#xe1; est&#xe1; sendo preparado com carinho.
+              Abaixo est&#xe1; o seu c&#xf3;digo de rastreio e as instru&#xe7;&#xf5;es para acompanhar a entrega.
             </p>
 
-            <div style="background:#f0f9f0;border:2px solid #1a6b1f;border-radius:10px;padding:20px;text-align:center;margin:0 0 24px;">
-              <p style="margin:0 0 8px;color:#1a6b1f;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">C&#xf3;digo de Rastreio</p>
-              <p style="margin:0 0 12px;color:#1a6b1f;font-size:28px;font-weight:700;letter-spacing:.15em;font-family:monospace;">${escHtml(codigo)}</p>
-              <a href="${escHtml(rastreioUrl)}" style="display:inline-block;background:#1a6b1f;color:#fff;text-decoration:none;padding:10px 24px;border-radius:6px;font-size:14px;font-weight:700;">
-                &#x1f69b; Rastrear meu pedido
+            <!-- Bloco principal do código -->
+            <div style="background:#f0f9f0;border:2px solid #1a6b1f;border-radius:10px;padding:24px;text-align:center;margin:0 0 24px;">
+              <p style="margin:0 0 6px;color:#1a6b1f;font-size:11px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;">Seu C&#xf3;digo de Rastreio</p>
+              <p style="margin:0 0 4px;color:#1a6b1f;font-size:30px;font-weight:700;letter-spacing:.18em;font-family:'Courier New',Courier,monospace;">${escHtml(codigo)}</p>
+              <p style="margin:0 0 18px;color:#555;font-size:12px;">Selecione o c&#xf3;digo acima e copie (Ctrl+C / Cmd+C)</p>
+              <a href="${escHtml(rastreioUrl)}"
+                 style="display:inline-block;background:#1a6b1f;color:#fff;text-decoration:none;padding:13px 32px;border-radius:8px;font-size:15px;font-weight:700;letter-spacing:.02em;">
+                &#x1f69b; Rastrear meu pedido agora
               </a>
             </div>
 
+            <!-- Instruções passo a passo -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;margin:0 0 24px;">
+              <tr>
+                <td style="background:#f8f8f8;padding:12px 16px;font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:.06em;">
+                  &#x1f4cd; Como rastrear seu pedido
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:16px;">
+                  <table cellpadding="0" cellspacing="0" style="width:100%;">
+                    <tr>
+                      <td style="vertical-align:top;padding:0 0 12px;">
+                        <span style="display:inline-block;background:#1a6b1f;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-size:12px;font-weight:700;line-height:22px;margin-right:8px;">1</span>
+                        <span style="font-size:14px;color:#333;">Clique no bot&#xe3;o <strong>"Rastrear meu pedido agora"</strong> acima</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="vertical-align:top;padding:0 0 12px;">
+                        <span style="display:inline-block;background:#1a6b1f;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-size:12px;font-weight:700;line-height:22px;margin-right:8px;">2</span>
+                        <span style="font-size:14px;color:#333;">O c&#xf3;digo j&#xe1; vir&#xe1; preenchido automaticamente</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="vertical-align:top;">
+                        <span style="display:inline-block;background:#1a6b1f;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-size:12px;font-weight:700;line-height:22px;margin-right:8px;">3</span>
+                        <span style="font-size:14px;color:#333;">Ou acesse <a href="${escHtml(rastreioUrl.split('?')[0])}" style="color:#1a6b1f;font-weight:700;">${escHtml(rastreioUrl.split('?')[0].replace('https://', ''))}</a> e cole o c&#xf3;digo manualmente</span>
+                      </td>
+                    </tr>
+                  </table>
+                  <p style="margin:14px 0 0;font-size:12px;color:#999;">&#x26a0;&#xfe0f; O rastreio pode levar at&#xe9; 3 dias &#xfa;teis para aparecer ap&#xf3;s a postagem.</p>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Resumo do pedido -->
             <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;margin:0 0 24px;">
               <tr>
                 <td style="background:#f8f8f8;padding:12px 16px;font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:.06em;">
@@ -123,10 +161,10 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
               </tr>
             </table>
 
-            <p style="margin:0;color:#999;font-size:12px;text-align:center;line-height:1.6;">
-              N&#xe3;o encontrou o email? Verifique a caixa de <strong>spam</strong> e a <strong>lixeira</strong>.<br><br>
-              D&#xfa;vidas? Responda este email.<br>
-              <strong>Causa Solid&#xe1;ria</strong> &#x2014; Moda com prop&#xf3;sito &#x1f331;
+            <p style="margin:0;color:#999;font-size:12px;text-align:center;line-height:1.8;">
+              N&#xe3;o encontrou o email? Verifique a caixa de <strong>spam</strong> e a <strong>lixeira</strong>.<br>
+              D&#xfa;vidas? Responda este email que retornamos em breve.<br><br>
+              <strong>Causa Solid&#xe1;ria</strong> &mdash; Moda com prop&#xf3;sito &#x1f331;
             </p>
           </td>
         </tr>
@@ -137,25 +175,38 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
 </body>
 </html>`;
 
-  const resp = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      from: process.env.RESEND_FROM || 'Causa Solidária <onboarding@resend.dev>',
-      to: [email],
-      subject: `✅ Pedido confirmado — rastreie agora: ${codigo}`,
-      html
-    })
-  });
+  // Tenta enviar com até 2 tentativas (retry automático em caso de erro transitório)
+  for (let tentativa = 1; tentativa <= 2; tentativa++) {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM || 'Causa Solidária <onboarding@resend.dev>',
+        to: [email],
+        subject: `✅ Pedido confirmado — seu código de rastreio: ${codigo}`,
+        html
+      })
+    });
 
-  if (!resp.ok) {
+    if (resp.ok) {
+      const data = await resp.json();
+      console.log(`[email] Enviado com sucesso (tentativa ${tentativa}) para ${email} — id: ${data.id}`);
+      return data;
+    }
+
     const body = await resp.text();
-    throw new Error(`Resend ${resp.status}: ${body}`);
+    console.error(`[email] Tentativa ${tentativa} falhou — Resend ${resp.status}: ${body}`);
+
+    if (tentativa < 2) {
+      // Aguarda 2s antes de tentar novamente
+      await new Promise(r => setTimeout(r, 2000));
+    } else {
+      throw new Error(`Resend ${resp.status}: ${body}`);
+    }
   }
-  return await resp.json();
 }
 
 function escHtml(str) {
