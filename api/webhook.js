@@ -214,11 +214,16 @@ module.exports = async function handler(req, res) {
   }
 
   const signature = req.headers['x-syncpay-signature'] || req.headers['x-webhook-signature'] || '';
+  console.log('[webhook] headers recebidos:', JSON.stringify(Object.keys(req.headers)));
+  console.log('[webhook] signature header:', signature ? signature.slice(0,20)+'...' : '(vazio)');
 
-  if (!verificarAssinatura(rawBody, signature)) {
-    console.error('[webhook] Assinatura inválida');
+  // SYNCPAY_SKIP_SIG=1 → desabilita verificação (usar só até confirmar o secret correto)
+  const skipSig = process.env.SYNCPAY_SKIP_SIG === '1';
+  if (!skipSig && !verificarAssinatura(rawBody, signature)) {
+    console.error('[webhook] Assinatura inválida — SYNCPAY_SECRET_KEY configurada:', !!process.env.SYNCPAY_SECRET_KEY);
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  if (skipSig) console.warn('[webhook] AVISO: verificação de assinatura desabilitada (SYNCPAY_SKIP_SIG=1)');
 
   if (payload.status !== 'completed') {
     console.log(`[webhook] Ignorado: status=${payload.status}`);
@@ -258,6 +263,8 @@ module.exports = async function handler(req, res) {
 
   // Salva no KV: TTL 90 dias
   await kvSet(`pedido:${codigo}`, pedido, 7776000);
+  // Chave auxiliar para polling do frontend: pix:<pagamentoId> → 1
+  await kvSet(`pix:${pagamentoId}`, '1', 7776000);
 
   const storeUrl = process.env.STORE_URL || 'https://causasolidariastore.vercel.app';
   const rastreioUrl = `${storeUrl}/rastreio.html?cod=${codigo}`;

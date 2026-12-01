@@ -2446,6 +2446,13 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
         <button class="ck-copy-btn" onclick="copyPixCode()">📋 Copiar código PIX</button>
         <p class="ck-pix-label" style="font-size:11px;color:#999">Aguarde a confirmação do pagamento para receber o código de rastreio por e-mail.</p>
       </div>
+      <!-- tela de confirmação pós-pagamento -->
+      <div id="ck-pix-confirmed" style="display:none;flex-direction:column;align-items:center;gap:16px;padding:24px 0;text-align:center;">
+        <div style="font-size:56px;line-height:1;">✅</div>
+        <p style="margin:0;font-size:20px;font-weight:700;color:#1a6b1f;">Pagamento confirmado!</p>
+        <p style="margin:0;font-size:14px;color:#555;line-height:1.6;">Seu pedido está sendo preparado.<br>Você receberá o <strong>código de rastreio por e-mail</strong> em instantes.</p>
+        <p style="margin:0;font-size:12px;color:#999;">Verifique também a caixa de spam.</p>
+      </div>
     </div>
   </div>
 </div>
@@ -2977,13 +2984,38 @@ async function submitPix(){
     var prEl=document.getElementById('ck-pix-result');
     prEl.style.display='flex'; prEl.classList.add('show');
     btn.textContent='✓ PIX gerado';
-    // scroll do modal até o QR code
     setTimeout(function(){ prEl.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 80);
+    // inicia polling de confirmação
+    if(data.identifier) iniciarPollingPix(data.identifier);
   } catch(e) {
     btn.disabled=false;
     btn.textContent='🔑 Gerar PIX';
     ckShowErr(e.message||'Erro desconhecido.');
   }
+}
+
+var _pixPollTimer=null;
+function iniciarPollingPix(identifier){
+  if(_pixPollTimer) clearInterval(_pixPollTimer);
+  var tentativas=0;
+  _pixPollTimer=setInterval(async function(){
+    tentativas++;
+    if(tentativas>120){ clearInterval(_pixPollTimer); return; } // para após 10 min
+    try{
+      var r=await fetch('/api/pix-status?id='+encodeURIComponent(identifier));
+      if(!r.ok) return;
+      var d=await r.json();
+      if(d.paid){
+        clearInterval(_pixPollTimer);
+        // esconde QR, mostra confirmação
+        var prEl=document.getElementById('ck-pix-result');
+        prEl.style.display='none'; prEl.classList.remove('show');
+        var conf=document.getElementById('ck-pix-confirmed');
+        conf.style.display='flex';
+        conf.scrollIntoView({behavior:'smooth', block:'nearest'});
+      }
+    }catch(e){ /* ignora erros de rede no poll */ }
+  }, 5000); // checa a cada 5 s
 }
 
 // ── CARD via iFrame SyncPay ───────────────────────────────────────────────────
