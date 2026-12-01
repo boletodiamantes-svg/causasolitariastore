@@ -1,4 +1,4 @@
-// api/amplopay-probe.js — DIAGNÓSTICO TEMPORÁRIO v4
+// api/amplopay-probe.js — DIAGNÓSTICO TEMPORÁRIO v5
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
   const publicKey = process.env.AMPLOPAY_PUBLIC_KEY;
@@ -6,18 +6,17 @@ export default async function handler(req, res) {
   if (!publicKey || !secretKey) return res.status(500).json({ error: 'keys ausentes' });
   const BASE = 'https://app.amplopay.com/api/v1';
   const auth = { 'Content-Type': 'application/json', 'x-public-key': publicKey, 'x-secret-key': secretKey };
-  const pub  = { 'Content-Type': 'application/json', 'x-public-key': publicKey };
 
-  // CPF válido para teste
+  // Valor mínimo é R$2,01 — usar 201 centavos = 2.01
   const base = {
     identifier: 'probe_' + Date.now(),
-    amount: 1,
+    amount: 2.01,
     installments: 1,
     client: {
       name: 'Teste Silva',
       email: 'teste@teste.com',
       phone: '11999999999',
-      document: '529.982.247-25', // CPF válido
+      document: '52998224725', // CPF válido sem pontuação
       address: {
         street: 'Rua Teste', number: '1', complement: '',
         neighborhood: 'Centro', city: 'Sao Paulo',
@@ -25,48 +24,60 @@ export default async function handler(req, res) {
       },
     },
     clientIp: '127.0.0.1',
-    products: [{ id: 'teste', name: 'Produto Teste', price: 1, amount: 1, quantity: 1 }],
+    products: [{ id: 'teste', name: 'Produto Teste', price: 2.01, amount: 2.01, quantity: 1 }],
   };
 
+  const cardNum = '4111111111111111';
   const results = [];
 
-  const probe = async (label, headers, body) => {
+  const probe = async (label, body) => {
     try {
       const r = await fetch(BASE + '/gateway/card/receive', {
-        method: 'POST', headers, body: JSON.stringify(body),
+        method: 'POST', headers: auth, body: JSON.stringify(body),
       });
       let bd; try { bd = await r.json(); } catch { bd = null; }
       results.push({ label, status: r.status, body: bd });
     } catch (e) { results.push({ label, error: e.message }); }
   };
 
-  // token fake com CPF válido — ver se o erro muda
-  await probe('token fake + CPF válido', auth, { ...base, card: { token: 'fake_token_123' } });
+  // 1. Todos os campos raw com amount correto
+  await probe('raw all fields amount=2.01', { ...base, card: {
+    number: cardNum, holderName: 'TESTE SILVA',
+    expirationMonth: '12', expirationYear: '28', cvv: '123', brand: 'visa',
+  }});
 
-  // token fake sem pontuação no CPF
-  const base2 = { ...base, client: { ...base.client, document: '52998224725' } };
-  await probe('token fake + CPF sem pontuação', auth, { ...base2, card: { token: 'fake_token_123' } });
+  // 2. expirationYear como 4 dígitos
+  await probe('raw expirationYear=2028', { ...base, card: {
+    number: cardNum, holderName: 'TESTE SILVA',
+    expirationMonth: '12', expirationYear: '2028', cvv: '123', brand: 'visa',
+  }});
 
-  // Tenta tokenizar via public key em POST /gateway/card/receive com só public key
-  // (alguns gateways usam pk para tokenizar no mesmo endpoint com payload diferente)
-  await probe('token fake pubOnly', pub, { ...base2, card: { token: 'fake_token_123' } });
+  // 3. sem brand
+  await probe('raw sem brand', { ...base, card: {
+    number: cardNum, holderName: 'TESTE SILVA',
+    expirationMonth: '12', expirationYear: '28', cvv: '123',
+  }});
 
-  // Testa se existe endpoint de tokenização na v2
-  for (const path of ['/v2/gateway/card/token', '/v2/card/token', '/v2/tokenize']) {
-    const url = 'https://app.amplopay.com/api' + path;
-    try {
-      const r = await fetch(url, { method: 'POST', headers: auth, body: JSON.stringify({ card: { number: '4111111111111111', holderName: 'TESTE SILVA', expirationMonth: '12', expirationYear: '28', cvv: '123' } }) });
-      let bd; try { bd = await r.json(); } catch { bd = null; }
-      results.push({ label: 'POST ' + path, status: r.status, body: bd });
-    } catch (e) { results.push({ label: 'POST ' + path, error: e.message }); }
-  }
+  // 4. holder_name em vez de holderName
+  await probe('raw holder_name snake_case', { ...base, card: {
+    number: cardNum, holder_name: 'TESTE SILVA',
+    expirationMonth: '12', expirationYear: '28', cvv: '123', brand: 'visa',
+  }});
 
-  // Testa GET no endpoint principal pra ver se tem documentação inline
-  try {
-    const r = await fetch(BASE + '/gateway/card/receive', { method: 'GET', headers: auth });
-    let bd; try { bd = await r.json(); } catch { bd = null; }
-    results.push({ label: 'GET /gateway/card/receive', status: r.status, body: bd });
-  } catch (e) { results.push({ label: 'GET /gateway/card/receive', error: e.message }); }
+  // 5. cardNumber em vez de number
+  await probe('raw cardNumber field', { ...base, card: {
+    cardNumber: cardNum, holderName: 'TESTE SILVA',
+    expirationMonth: '12', expirationYear: '28', cvv: '123', brand: 'visa',
+  }});
+
+  // 6. amount como inteiro 201 (centavos)
+  await probe('amount=201 inteiro raw', { ...base, amount: 201,
+    products: [{ id: 'teste', name: 'Produto Teste', price: 201, amount: 201, quantity: 1 }],
+    card: { number: cardNum, holderName: 'TESTE SILVA', expirationMonth: '12', expirationYear: '28', cvv: '123', brand: 'visa' },
+  });
+
+  // 7. token fake com amount correto
+  await probe('token fake amount=2.01', { ...base, card: { token: 'fake_token_123' } });
 
   return res.status(200).json({ results });
 }
