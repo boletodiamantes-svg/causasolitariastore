@@ -2166,6 +2166,35 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
       </div>
     </div>
   </div>
+  <div class="modal" id="modal-teste" role="dialog" aria-modal="true" aria-label="Produto Teste">
+    <div class="modal-backdrop" onclick="closeModal()"></div>
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal()" aria-label="Fechar">✕</button>
+      <div class="modal-layout">
+        <div class="modal-imgs">
+          <div class="modal-media" id="mmedia-teste">
+            <div style="width:100%;min-height:260px;background:#eee;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:16px;">Produto Teste</div>
+          </div>
+        </div>
+        <div class="modal-info">
+          <h2 class="modal-name">Produto Teste</h2>
+          <p class="modal-sub">Produto para teste de pagamento</p>
+          <div class="modal-preco-wrap">
+            <span class="preco-por">R$ 1,00</span>
+          </div>
+          <!-- swatch e size ocultos para satisfazer validação do addToCart -->
+          <span class="modal-colors" style="display:none"><span class="swatch lg swatch-active" data-colorname="Único" data-img="" data-modal="teste" style="background:#999"></span></span>
+          <div class="modal-sizes" id="sizes-teste" style="display:none"><button class="size-btn size-active" onclick="selectSize(this)">Único</button></div>
+          <button class="btn-buy full" id="btn-add-teste" onclick="addToCart('teste')">🛒 Adicionar ao Carrinho</button>
+          <div class="modal-trust">
+            <span>🔒 Pagamento seguro</span>
+            <span>🚚 Frete grátis Brasil</span>
+            <span>↩️ 30 dias devolução</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
 <!-- PÁGINAS LEGAIS -->
 
