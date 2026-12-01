@@ -1,0 +1,152 @@
+// api/amplopay-card.js — AmplopPay card charge (server-side, secret key never exposto)
+// Endpoint AmplopPay: POST https://app.amplopay.com/api/v1/gateway/card/receive
+// Auth: x-public-key + x-secret-key nos headers
+// Dados do cartão chegam em plaintext do browser — nunca saem do servidor em log
+
+const AMPLOPAY_API = 'https://app.amplopay.com/api/v1/gateway/card/receive';
+
+function priceNum(str) {
+  if (typeof str === 'number') return str;
+  return parseFloat(String(str).replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+}
+
+function sanitizePhone(phone) {
+  if (!phone) return '';
+  return String(phone).replace(/\D/g, '').slice(0, 15);
+}
+
+function sanitizeCpf(cpf) {
+  if (!cpf) return '';
+  return String(cpf).replace(/\D/g, '').slice(0, 11);
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const { buyer, card, cart, coupon, installments: rawInstallments } = req.body || {};
+
+  // validações básicas
+  if (!buyer?.name || !buyer?.cpf || !buyer?.email) {
+    return res.status(400).json({ error: 'Dados do comprador incompletos.' });
+  }
+  if (!card?.number || !card?.holderName || !card?.expMonth || !card?.expYear || !card?.cvv) {
+    return res.status(400).json({ error: 'Dados do cartão incompletos.' });
+  }
+  if (!Array.isArray(cart) || cart.length === 0) {
+    return res.status(400).json({ error: 'Carrinho vazio.' });
+  }
+
+  // calcula total
+  let subtotal = cart.reduce((acc, item) => acc + priceNum(item.price) * (item.qty || 1), 0);
+  const COUPONS = { DESCONTO10: 0.10 };
+  let total = subtotal;
+  if (coupon && COUPONS[coupon] !== undefined) {
+    total = subtotal - subtotal * COUPONS[coupon];
+  }
+  total = parseFloat(total.toFixed(2));
+
+  if (total <= 0) {
+    return res.status(400).json({ error: 'Valor de pedido inválido.' });
+  }
+
+  // parcelas
+  const installments = (Number.isInteger(rawInstallments) && rawInstallments >= 1 && rawInstallments <= 12)
+    ? rawInstallments : 1;
+
+  // IP real do comprador (Vercel injeta x-forwarded-for)
+  const rawIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '127.0.0.1';
+  const clientIp = rawIp.split(',')[0].trim();
+
+  // credenciais AmplopPay — NUNCA no frontend
+  const publicKey = process.env.AMPLOPAY_PUBLIC_KEY;
+  const secretKey = process.env.AMPLOPAY_SECRET_KEY;
+  if (!publicKey || !secretKey) {
+    console.error('amplopay-card: AMPLOPAY_PUBLIC_KEY ou AMPLOPAY_SECRET_KEY ausente');
+    return res.status(500).json({ error: 'Configuração de pagamento incompleta.' });
+  }
+
+  // identifier único por transação
+  const identifier = `cs_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  // lista de produtos para AmplopPay
+  const products = cart.map(item => ({
+    name: String(item.name || 'Produto').slice(0, 100),
+    amount: priceNum(item.price),
+    quantity: item.qty || 1,
+  }));
+
+  const payload = {
+    identifier,
+    amount: total,
+    installments,
+    client: {
+      name: buyer.name.trim(),
+      email: buyer.email.trim().toLowerCase(),
+      phone: sanitizePhone(buyer.phone),
+      document: sanitizeCpf(buyer.cpf),
+    },
+    clientIp,
+    card: {
+      number: String(card.number).replace(/\D/g, ''),
+      holderName: String(card.holderName).trim(),
+      expMonth: String(card.expMonth).replace(/\D/g, '').padStart(2, '0'),
+      expYear: String(card.expYear).replace(/\D/g, ''),
+      cvv: String(card.cvv).replace(/\D/g, ''),
+    },
+    products,
+    metadata: {
+      orderId: identifier,
+      store: 'causasolidaria',
+    },
+  };
+
+  let chargeRes;
+  try {
+    chargeRes = await fetch(AMPLOPAY_API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-public-key': publicKey,
+        'x-secret-key': secretKey,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (e) {
+    console.error('amplopay-card fetch error:', e.message);
+    return res.status(502).json({ error: 'Erro de comunicação com gateway.' });
+  }
+
+  let responseBody;
+  try {
+    responseBody = await chargeRes.json();
+  } catch {
+    responseBody = {};
+  }
+
+  if (!chargeRes.ok) {
+    const msg = responseBody?.message
+      || (Array.isArray(responseBody?.details) ? responseBody.details.join('; ') : null)
+      || `Pagamento rejeitado (${chargeRes.status})`;
+    console.error('amplopay-card charge failed', chargeRes.status, JSON.stringify(responseBody));
+    return res.status(chargeRes.status >= 500 ? 502 : 400).json({ error: msg });
+  }
+
+  // status OK ou PENDING são aceitos; FAILED é erro
+  const txStatus = responseBody?.status;
+  if (txStatus === 'FAILED') {
+    const msg = responseBody?.errorDescription || 'Pagamento recusado pelo emissor.';
+    console.error('amplopay-card FAILED:', msg);
+    return res.status(400).json({ error: msg });
+  }
+
+  return res.status(200).json({
+    ok: true,
+    transactionId: responseBody?.transactionId || null,
+    status: txStatus,
+    message: txStatus === 'PENDING'
+      ? 'Pagamento em análise. Você receberá confirmação por e-mail.'
+      : 'Pagamento aprovado!',
+  });
+}
