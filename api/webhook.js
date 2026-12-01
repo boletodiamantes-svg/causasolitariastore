@@ -100,8 +100,7 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
             <!-- Bloco principal do código -->
             <div style="background:#f0f9f0;border:2px solid #1a6b1f;border-radius:10px;padding:24px;text-align:center;margin:0 0 24px;">
               <p style="margin:0 0 6px;color:#1a6b1f;font-size:11px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;">Seu C&#xf3;digo de Rastreio</p>
-              <p style="margin:0 0 4px;color:#1a6b1f;font-size:30px;font-weight:700;letter-spacing:.18em;font-family:'Courier New',Courier,monospace;">${escHtml(codigo)}</p>
-              <p style="margin:0 0 18px;color:#555;font-size:12px;">Selecione o c&#xf3;digo acima e copie (Ctrl+C / Cmd+C)</p>
+              <p style="margin:0 0 18px;color:#1a6b1f;font-size:30px;font-weight:700;letter-spacing:.18em;font-family:'Courier New',Courier,monospace;">${escHtml(codigo)}</p>
               <a href="${escHtml(rastreioUrl)}"
                  style="display:inline-block;background:#1a6b1f;color:#fff;text-decoration:none;padding:13px 32px;border-radius:8px;font-size:15px;font-weight:700;letter-spacing:.02em;">
                 &#x1f69b; Rastrear meu pedido agora
