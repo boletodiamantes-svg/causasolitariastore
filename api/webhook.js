@@ -144,7 +144,7 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      from: 'Causa Solidária <onboarding@resend.dev>',
+      from: process.env.RESEND_FROM || 'Causa Solidária <onboarding@resend.dev>',
       to: [email],
       subject: `✅ Pedido confirmado — rastreie agora: ${codigo}`,
       html
@@ -229,10 +229,12 @@ module.exports = async function handler(req, res) {
   }
   if (skipSig) console.warn('[webhook] AVISO: verificação de assinatura desabilitada (SYNCPAY_SKIP_SIG=1)');
 
-  if (payload.status !== 'completed') {
-    console.log(`[webhook] Ignorado: status=${payload.status}`);
-    return res.status(200).json({ ok: true, action: 'ignored' });
+  const PAID_STATUSES = ['completed', 'paid', 'approved', 'confirmed'];
+  if (!PAID_STATUSES.includes(payload.status)) {
+    console.log(`[webhook] Ignorado: status=${payload.status} (esperado: ${PAID_STATUSES.join('/')})`);
+    return res.status(200).json({ ok: true, action: 'ignored', status: payload.status });
   }
+  console.log(`[webhook] Processando pagamento confirmado: status=${payload.status}`);
 
   const { id: pagamentoId, client, products, final_amount, created_at } = payload;
 
