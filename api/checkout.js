@@ -137,6 +137,8 @@ export default async function handler(req, res) {
   }
 
   const { pix_code, identifier } = syncResp;
+  console.log('[checkout] syncResp keys:', Object.keys(syncResp));
+  console.log('[checkout] identifier:', identifier, '| pix_code presente:', !!pix_code);
   if (!pix_code) {
     return res.status(502).json({ error: 'Resposta inválida da SyncPay' });
   }

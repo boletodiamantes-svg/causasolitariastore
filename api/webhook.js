@@ -124,6 +124,7 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
             </table>
 
             <p style="margin:0;color:#999;font-size:12px;text-align:center;line-height:1.6;">
+              N&#xe3;o encontrou o email? Verifique a caixa de <strong>spam</strong> e a <strong>lixeira</strong>.<br><br>
               D&#xfa;vidas? Responda este email.<br>
               <strong>Causa Solid&#xe1;ria</strong> &#x2014; Moda com prop&#xf3;sito &#x1f331;
             </p>
@@ -206,6 +207,9 @@ module.exports = async function handler(req, res) {
   } catch {
     return res.status(400).json({ error: 'JSON inválido' });
   }
+
+  // Log completo do payload para diagnóstico (remover após confirmar funcionamento)
+  console.log('[webhook] PAYLOAD COMPLETO:', JSON.stringify(payload).slice(0, 1000));
 
   // Payload de teste do SyncPay — retorna 200 sem processar
   if (payload.test === true || payload.message === 'This is a test webhook payload.') {
