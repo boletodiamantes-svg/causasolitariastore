@@ -71,11 +71,16 @@ export default async function handler(req, res) {
   const identifier = `cs_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
   // lista de produtos para AmplopPay
-  const products = cart.map(item => ({
+  const products = cart.map((item, idx) => ({
+    id: String(item.id || `prod_${idx}`),
     name: String(item.name || 'Produto').slice(0, 100),
+    price: priceNum(item.price),
     amount: priceNum(item.price),
     quantity: item.qty || 1,
   }));
+
+  // endereço do comprador (vem do formulário via buyer.address)
+  const address = buyer.address || {};
 
   const payload = {
     identifier,
@@ -86,6 +91,15 @@ export default async function handler(req, res) {
       email: buyer.email.trim().toLowerCase(),
       phone: sanitizePhone(buyer.phone),
       document: sanitizeCpf(buyer.cpf),
+      address: {
+        street: String(address.street || address.logradouro || '').trim(),
+        number: String(address.number || address.numero || 'S/N').trim(),
+        complement: String(address.complement || address.complemento || '').trim(),
+        neighborhood: String(address.neighborhood || address.district || address.bairro || '').trim(),
+        city: String(address.city || address.localidade || '').trim(),
+        state: String(address.state || address.uf || '').trim().toUpperCase().slice(0, 2),
+        zipCode: String(address.zipCode || address.cep || '').replace(/\D/g, ''),
+      },
     },
     clientIp,
     card: {
