@@ -430,8 +430,18 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
 .ck-field input{width:100%;box-sizing:border-box;border:1.5px solid #d8d8d8;border-radius:8px;padding:11px 13px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s;color:#222;}
 .ck-field input:focus{border-color:#1a6b1f;}
 .ck-row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.ck-err{font-size:12px;color:#c0392b;font-weight:600;margin-top:4px;display:none;}
+.ck-err{font-size:12px;color:#c0392b;font-weight:600;margin-bottom:8px;display:none;}
 .ck-err.show{display:block;}
+/* aviso limite PIX */
+.ck-pix-warn{background:#fff3cd;border:1px solid #ffc107;border-left:4px solid #e65100;border-radius:8px;padding:10px 14px;font-size:12px;color:#5d4037;font-weight:700;margin-bottom:12px;display:none;}
+.ck-pix-warn.show{display:block;}
+/* endereço */
+.ck-addr-section{margin-top:14px;padding-top:14px;border-top:1px solid #ececec;}
+.ck-addr-section h4{font-family:'Barlow',sans-serif;font-size:11px;font-weight:800;color:#777;text-transform:uppercase;letter-spacing:.06em;margin:0 0 12px;}
+.ck-cep-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;}
+.ck-cep-btn{padding:11px 14px;background:#1a6b1f;color:#fff;border:none;border-radius:8px;font-family:'Barlow',sans-serif;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;transition:background .15s;}
+.ck-cep-btn:hover{background:#145218;}
+.ck-cep-btn:disabled{background:#9abf9d;cursor:default;}
 .ck-submit{width:100%;padding:14px;background:#1a6b1f;color:#fff;border:none;border-radius:10px;font-family:'Barlow',sans-serif;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;margin-top:4px;transition:background .15s;}
 .ck-submit:hover:not(:disabled){background:#145218;}
 .ck-submit:disabled{background:#9abf9d;cursor:default;}
@@ -2345,7 +2355,50 @@ body{font-family:'Inter',sans-serif;background:#f5f5f5;color:#111;min-height:100
           <label>E-mail *</label>
           <input id="ck-email" type="email" placeholder="voce@email.com" autocomplete="email"/>
         </div>
+        <!-- endereço de entrega -->
+        <div class="ck-addr-section">
+          <h4>Endereço de Entrega</h4>
+          <div class="ck-cep-row ck-field">
+            <div>
+              <label>CEP *</label>
+              <input id="ck-cep" type="text" placeholder="00000-000" maxlength="9" oninput="maskCEP(this)"/>
+            </div>
+            <button class="ck-cep-btn" type="button" onclick="fetchCEP()" id="ck-cep-btn">Buscar</button>
+          </div>
+          <div class="ck-row2">
+            <div class="ck-field" style="grid-column:1/-1">
+              <label>Logradouro *</label>
+              <input id="ck-street" type="text" placeholder="Rua, Av..." autocomplete="street-address"/>
+            </div>
+          </div>
+          <div class="ck-row2">
+            <div class="ck-field">
+              <label>Número *</label>
+              <input id="ck-number" type="text" placeholder="123"/>
+            </div>
+            <div class="ck-field">
+              <label>Complemento</label>
+              <input id="ck-complement" type="text" placeholder="Apto, Bloco…"/>
+            </div>
+          </div>
+          <div class="ck-row2">
+            <div class="ck-field">
+              <label>Bairro *</label>
+              <input id="ck-district" type="text" placeholder="Bairro"/>
+            </div>
+            <div class="ck-field">
+              <label>Cidade *</label>
+              <input id="ck-city" type="text" placeholder="São Paulo"/>
+            </div>
+          </div>
+          <div class="ck-field" style="max-width:120px">
+            <label>Estado *</label>
+            <input id="ck-state" type="text" placeholder="SP" maxlength="2" style="text-transform:uppercase"/>
+          </div>
+        </div>
       </div>
+      <!-- aviso limite PIX -->
+      <div class="ck-pix-warn" id="ck-pix-warn">⚠️ PIX disponível apenas para pedidos até R$&nbsp;1.000. Use o cartão para valores maiores.</div>
       <!-- erro geral -->
       <div class="ck-err" id="ck-err"></div>
       <!-- botão PIX (oculto quando no tab cartão) -->
@@ -2623,11 +2676,18 @@ function calcOrderTotal(){
 function finalizarCompra(){
   if(cart.length===0) return;
   // reset estado
-  document.getElementById('ck-err').textContent='';
+  var errEl=document.getElementById('ck-err');
+  errEl.textContent=''; errEl.classList.remove('show');
+  document.getElementById('ck-pix-result').classList.remove('show');
   document.getElementById('ck-pix-result').style.display='none';
   document.getElementById('ck-submit-pix').disabled=false;
   document.getElementById('ck-submit-pix').textContent='🔑 Gerar PIX';
-  switchPayTab('pix');
+  // PIX limit check
+  var total=calcOrderTotal();
+  var overLimit=total>1000;
+  document.getElementById('ck-pix-warn').classList.toggle('show', overLimit);
+  // se acima de 1000, vai direto para cartão; senão pix
+  switchPayTab(overLimit?'card':'pix');
   document.getElementById('ck-overlay').style.display='flex';
   document.body.style.overflow='hidden';
 }
@@ -2638,12 +2698,18 @@ function closeCheckoutModal(){
 }
 
 function switchPayTab(tab){
+  // bloqueia PIX se total > 1000
+  if(tab==='pix' && calcOrderTotal()>1000){
+    document.getElementById('ck-pix-warn').classList.add('show');
+    return; // não troca de aba
+  }
   _ckPayTab=tab;
   document.getElementById('tab-pix').classList.toggle('active', tab==='pix');
   document.getElementById('tab-card').classList.toggle('active', tab==='card');
   document.getElementById('ck-submit-pix').style.display=(tab==='pix')?'':'none';
   document.getElementById('ck-submit-card').style.display=(tab==='card')?'':'none';
   if(tab==='pix'){
+    document.getElementById('ck-pix-result').classList.remove('show');
     document.getElementById('ck-pix-result').style.display='none';
   }
 }
@@ -2680,6 +2746,58 @@ function maskPhone(el){
   el.value=v;
 }
 
+function maskCEP(el){
+  var v=el.value.replace(/\D/g,'').slice(0,8);
+  if(v.length>5) v=v.slice(0,5)+'-'+v.slice(5);
+  el.value=v;
+  if(v.replace(/\D/g,'').length===8) fetchCEP();
+}
+
+async function fetchCEP(){
+  var cep=(document.getElementById('ck-cep').value||'').replace(/\D/g,'');
+  if(cep.length!==8){ ckShowErr('CEP inválido (8 dígitos).'); return; }
+  var btn=document.getElementById('ck-cep-btn');
+  btn.disabled=true; btn.textContent='…';
+  try {
+    var res=await fetch('https://viacep.com.br/ws/'+cep+'/json/');
+    var d=await res.json();
+    if(d.erro){ ckShowErr('CEP não encontrado.'); return; }
+    document.getElementById('ck-street').value=d.logradouro||'';
+    document.getElementById('ck-district').value=d.bairro||'';
+    document.getElementById('ck-city').value=d.localidade||'';
+    document.getElementById('ck-state').value=d.uf||'';
+    ckShowErr('');
+    document.getElementById('ck-number').focus();
+  } catch(e) {
+    ckShowErr('Não foi possível buscar o CEP. Preencha manualmente.');
+  } finally {
+    btn.disabled=false; btn.textContent='Buscar';
+  }
+}
+
+function ckAddressData(){
+  return {
+    cep:(document.getElementById('ck-cep').value||'').replace(/\D/g,''),
+    street:(document.getElementById('ck-street').value||'').trim(),
+    number:(document.getElementById('ck-number').value||'').trim(),
+    complement:(document.getElementById('ck-complement').value||'').trim(),
+    district:(document.getElementById('ck-district').value||'').trim(),
+    city:(document.getElementById('ck-city').value||'').trim(),
+    state:(document.getElementById('ck-state').value||'').trim().toUpperCase()
+  };
+}
+
+function ckValidateAddress(){
+  var a=ckAddressData();
+  if(a.cep.length!==8) return 'Informe o CEP (8 dígitos).';
+  if(!a.street) return 'Informe o logradouro.';
+  if(!a.number) return 'Informe o número.';
+  if(!a.district) return 'Informe o bairro.';
+  if(!a.city) return 'Informe a cidade.';
+  if(a.state.length!==2) return 'Informe o estado (sigla, ex: SP).';
+  return null;
+}
+
 function copyPixCode(){
   var code=document.getElementById('ck-pix-code').value;
   if(navigator.clipboard){ navigator.clipboard.writeText(code); }
@@ -2689,15 +2807,21 @@ function copyPixCode(){
   setTimeout(function(){ btn.textContent='📋 Copiar código PIX'; }, 2000);
 }
 
+function ckShowErr(msg){
+  var el=document.getElementById('ck-err');
+  el.textContent=msg;
+  if(msg){ el.classList.add('show'); } else { el.classList.remove('show'); }
+}
+
 async function submitPix(){
-  var err=ckValidateBuyer();
-  if(err){ document.getElementById('ck-err').textContent=err; return; }
-  document.getElementById('ck-err').textContent='';
+  var err=ckValidateBuyer()||ckValidateAddress();
+  if(err){ ckShowErr(err); return; }
+  ckShowErr('');
   var btn=document.getElementById('ck-submit-pix');
   btn.disabled=true;
   btn.textContent='Aguarde…';
 
-  var buyer=ckBuyerData();
+  var buyer=Object.assign(ckBuyerData(), {address:ckAddressData()});
   var total=calcOrderTotal();
 
   try {
@@ -2711,15 +2835,15 @@ async function submitPix(){
 
     // exibe resultado
     document.getElementById('ck-pix-code').value=data.pix_code||'';
-    // QR code via API pública
     var qrDiv=document.getElementById('ck-qrcode');
     qrDiv.innerHTML='<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(data.pix_code||'')+'" alt="QR Code PIX" style="display:block;margin:0 auto;border-radius:8px"/>';
-    document.getElementById('ck-pix-result').style.display='';
+    var prEl=document.getElementById('ck-pix-result');
+    prEl.style.display='flex'; prEl.classList.add('show');
     btn.textContent='✓ PIX gerado';
   } catch(e) {
     btn.disabled=false;
     btn.textContent='🔑 Gerar PIX';
-    document.getElementById('ck-err').textContent=e.message||'Erro desconhecido.';
+    ckShowErr(e.message||'Erro desconhecido.');
   }
 }
 
@@ -2727,9 +2851,9 @@ async function submitPix(){
 var SYNCPAY_PUBLIC_KEY='bb0f14ea-c434-4e5e-b249-342da61fee72';
 
 function openCardIframe(){
-  var err=ckValidateBuyer();
-  if(err){ document.getElementById('ck-err').textContent=err; return; }
-  document.getElementById('ck-err').textContent='';
+  var err=ckValidateBuyer()||ckValidateAddress();
+  if(err){ ckShowErr(err); return; }
+  ckShowErr('');
 
   var total=calcOrderTotal();
   var centavos=Math.round(total*100);
@@ -2770,7 +2894,7 @@ function showCardStatus(msg, isErr){
 
 async function handleCardToken(token, brand, last4){
   showCardStatus('💳 Processando pagamento…', false);
-  var buyer=ckBuyerData();
+  var buyer=Object.assign(ckBuyerData(), {address:ckAddressData()});
 
   try {
     var res=await fetch('/api/checkout-card',{
