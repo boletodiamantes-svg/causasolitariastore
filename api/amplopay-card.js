@@ -99,6 +99,7 @@ export default async function handler(req, res) {
         city: String(address.city || address.localidade || '').trim(),
         state: String(address.state || address.uf || '').trim().toUpperCase().slice(0, 2),
         zipCode: String(address.zipCode || address.cep || '').replace(/\D/g, ''),
+        country: 'BR',
       },
     },
     clientIp,
