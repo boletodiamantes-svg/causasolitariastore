@@ -126,11 +126,17 @@ export default async function handler(req, res) {
   }
 
   if (!chargeRes.ok) {
-    const msg = responseBody?.message
-      || (Array.isArray(responseBody?.details) ? responseBody.details.join('; ') : null)
-      || `Pagamento rejeitado (${chargeRes.status})`;
     console.error('amplopay-card charge failed', chargeRes.status, JSON.stringify(responseBody));
-    return res.status(chargeRes.status >= 500 ? 502 : 400).json({ error: msg });
+    console.error('amplopay-card payload sent:', JSON.stringify(payload));
+    const details = Array.isArray(responseBody?.details) ? responseBody.details : null;
+    const msg = responseBody?.message
+      || responseBody?.error
+      || (details ? details.join('; ') : null)
+      || `Pagamento rejeitado (${chargeRes.status})`;
+    return res.status(chargeRes.status >= 500 ? 502 : 400).json({
+      error: msg,
+      details: details || responseBody,
+    });
   }
 
   // status OK ou PENDING são aceitos; FAILED é erro
