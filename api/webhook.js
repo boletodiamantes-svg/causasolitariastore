@@ -259,7 +259,14 @@ module.exports = async function handler(req, res) {
   }
 
   // Log completo do payload para diagnóstico (remover após confirmar funcionamento)
-  console.log('[webhook] PAYLOAD COMPLETO:', JSON.stringify(payload).slice(0, 1000));
+  const payloadStr = JSON.stringify(payload);
+  console.log('[webhook] PAYLOAD KEYS:', Object.keys(payload).join(', '));
+  console.log('[webhook] PAYLOAD PARTE1:', payloadStr.slice(0, 500));
+  if (payloadStr.length > 500) console.log('[webhook] PAYLOAD PARTE2:', payloadStr.slice(500, 1000));
+  console.log('[webhook] status field:', payload.status);
+  console.log('[webhook] event field:', payload.event);
+  console.log('[webhook] payment_status field:', payload.payment_status);
+  console.log('[webhook] type field:', payload.type);
 
   // Payload de teste do SyncPay — retorna 200 sem processar
   if (payload.test === true || payload.message === 'This is a test webhook payload.') {
