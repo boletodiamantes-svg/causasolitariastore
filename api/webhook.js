@@ -286,17 +286,26 @@ module.exports = async function handler(req, res) {
   }
   if (skipSig) console.warn('[webhook] AVISO: verificação de assinatura desabilitada (SYNCPAY_SKIP_SIG=1)');
 
-  const PAID_STATUSES = ['completed', 'paid', 'approved', 'confirmed'];
-  if (!PAID_STATUSES.includes(payload.status)) {
-    console.log(`[webhook] Ignorado: status=${payload.status} (esperado: ${PAID_STATUSES.join('/')})`);
-    return res.status(200).json({ ok: true, action: 'ignored', status: payload.status });
+  // SyncPay envolve tudo em payload.data
+  const data = payload.data || payload;
+
+  const PAID_STATUSES = ['PAID_OUT', 'completed', 'paid', 'approved', 'confirmed'];
+  if (!PAID_STATUSES.includes(data.status)) {
+    console.log(`[webhook] Ignorado: status=${data.status} (esperado: ${PAID_STATUSES.join('/')})`);
+    return res.status(200).json({ ok: true, action: 'ignored', status: data.status });
   }
-  console.log(`[webhook] Processando pagamento confirmado: status=${payload.status}`);
+  console.log(`[webhook] Processando pagamento confirmado: status=${data.status}`);
 
-  const { id: pagamentoId, client, products, final_amount, created_at } = payload;
+  // SyncPay usa client_name / client_email (não client.name / client.email)
+  const clientEmail = data.client_email || data.client?.email;
+  const clientName  = data.client_name  || data.client?.name || 'Cliente';
+  const pagamentoId = data.idtransaction || data.id;
+  const finalAmount = data.amount || data.final_amount;
+  const createdAt   = data.data_registro || data.created_at;
+  const products    = data.products || [];
 
-  if (!client?.email || !client?.name) {
-    console.error('[webhook] Payload sem client.email ou client.name');
+  if (!clientEmail) {
+    console.error('[webhook] Payload sem client_email');
     return res.status(400).json({ error: 'Dados do cliente ausentes' });
   }
 
@@ -309,16 +318,16 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ ok: true, action: 'already_processed', codigo });
   }
 
-  const postadoEm = created_at
-    ? new Date(created_at.replace(' ', 'T') + (created_at.includes('T') ? '' : ':00')).toISOString()
+  const postadoEm = createdAt
+    ? new Date(createdAt.replace(' ', 'T') + (createdAt.includes('T') ? '' : ':00')).toISOString()
     : new Date().toISOString();
 
   const pedido = {
     codigo,
-    nome: client.name,
-    email: client.email,
-    produtos: products || [],
-    total: final_amount,
+    nome: clientName,
+    email: clientEmail,
+    produtos: products,
+    total: finalAmount,
     postadoEm,
     pagamentoId,
     criadoEm: new Date().toISOString()
@@ -334,19 +343,19 @@ module.exports = async function handler(req, res) {
 
   try {
     await enviarEmailRastreio({
-      nome: client.name,
-      email: client.email,
+      nome: clientName,
+      email: clientEmail,
       codigo,
-      produtos: products || [],
-      total: final_amount,
+      produtos: products,
+      total: finalAmount,
       rastreioUrl
     });
-    console.log(`[webhook] Email enviado para ${client.email} — código ${codigo}`);
+    console.log(`[webhook] Email enviado para ${clientEmail} — código ${codigo}`);
   } catch (err) {
     // Email falhou mas pedido já salvo — não retorna erro (evita retry duplicado da SyncPay)
     console.error('[webhook] Erro ao enviar email:', err.message);
   }
 
-  console.log(`[webhook] Pedido processado: ${codigo} — ${client.name} <${client.email}>`);
+  console.log(`[webhook] Pedido processado: ${codigo} — ${clientName} <${clientEmail}>`);
   return res.status(200).json({ ok: true, action: 'processed', codigo });
 };
