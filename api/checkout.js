@@ -8,6 +8,24 @@ const SYNCPAY_AUTH_API = 'https://api.syncpayments.com.br/api/partner/v1/auth-to
 const SYNCPAY_CASHIN_API = 'https://api.syncpayments.com.br/api/partner/v1/cash-in';
 const STORE_URL   = process.env.STORE_URL || 'https://causasolidariastore.vercel.app';
 
+// ─── KV helper (mesmo padrão do webhook.js) ──────────────────────────────────
+function getKvConfig() {
+  const url   = process.env.KV_REST_API_URL   || process.env.STORAGE_REST_API_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.STORAGE_REST_API_TOKEN;
+  if (!url || !token) throw new Error('Redis não configurado');
+  return { url: url.replace(/\/$/, ''), token };
+}
+async function kvSet(key, value, exSeconds) {
+  const { url, token } = getKvConfig();
+  const body = JSON.stringify([['SET', key, JSON.stringify(value), 'EX', String(exSeconds)]]);
+  const resp = await fetch(`${url}/pipeline`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body
+  });
+  if (!resp.ok) throw new Error(`KV SET ${resp.status}: ${await resp.text()}`);
+}
+
 async function getSyncPayToken(clientId, clientSecret) {
   const resp = await fetch(SYNCPAY_AUTH_API, {
     method: 'POST',
@@ -141,6 +159,21 @@ export default async function handler(req, res) {
   console.log('[checkout] identifier:', identifier, '| pix_code presente:', !!pix_code);
   if (!pix_code) {
     return res.status(502).json({ error: 'Resposta inválida da SyncPay' });
+  }
+
+  // Salva o carrinho no KV para o webhook recuperar depois (TTL 2h)
+  if (identifier) {
+    try {
+      await kvSet(`cart:${identifier}`, {
+        cart,
+        total: total.toFixed(2),
+        buyer: { name: buyer.name, email: buyer.email }
+      }, 7200);
+      console.log(`[checkout] Carrinho salvo no KV: cart:${identifier}`);
+    } catch (err) {
+      console.error('[checkout] Falha ao salvar carrinho no KV:', err.message);
+      // não bloqueia o fluxo — apenas loga
+    }
   }
 
   return res.status(200).json({

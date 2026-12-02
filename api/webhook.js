@@ -70,7 +70,13 @@ async function enviarEmailRastreio({ nome, email, codigo, produtos, total, rastr
   if (!RESEND_API_KEY) throw new Error('RESEND_API_KEY não configurada');
 
   const produtosHtml = (produtos || [])
-    .map(p => `<li style="margin:4px 0;">${escHtml(p.name)} &mdash; R$ ${Number(p.amount).toFixed(2)}</li>`)
+    .map(p => {
+      const nome = p.name || p.nome || p.title || 'Produto';
+      const preco = p.amount || p.price || p.valor || 0;
+      const qty = p.qty || p.quantity || p.quantidade || 1;
+      const qtyStr = qty > 1 ? `${qty}x ` : '';
+      return `<li style="margin:4px 0;">${escHtml(qtyStr + nome)} &mdash; R$ ${Number(preco).toFixed(2)}</li>`;
+    })
     .join('');
 
   const html = `
@@ -302,7 +308,26 @@ module.exports = async function handler(req, res) {
   const pagamentoId = data.idtransaction || data.id;
   const finalAmount = data.amount || data.final_amount;
   const createdAt   = data.data_registro || data.created_at;
-  const products    = data.products || [];
+  let products    = data.products || [];
+  console.log('[webhook] products:', JSON.stringify(products).slice(0, 400));
+
+  // Se SyncPay não mandou produtos, busca o carrinho salvo no checkout
+  if (products.length === 0 && pagamentoId) {
+    try {
+      const cartData = await kvGet(`cart:${pagamentoId}`);
+      if (cartData && cartData.cart) {
+        // Normaliza o carrinho do frontend para o formato de produtos
+        products = cartData.cart.map(item => ({
+          name:   item.name || item.title || 'Produto',
+          amount: item.price ? parseFloat(String(item.price).replace(/[^\d,]/g,'').replace(',','.')) : 0,
+          qty:    item.qty || 1
+        }));
+        console.log(`[webhook] Produtos recuperados do KV cart:${pagamentoId}:`, products.length);
+      }
+    } catch (err) {
+      console.error('[webhook] Falha ao buscar carrinho do KV:', err.message);
+    }
+  }
 
   if (!clientEmail) {
     console.error('[webhook] Payload sem client_email');

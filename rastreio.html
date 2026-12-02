@@ -214,6 +214,14 @@ footer strong{color:#fff;}
       <div class="detalhe-item"><div class="detalhe-label">Destino</div><div class="detalhe-val" id="det-dest">—</div></div>
     </div>
     <div class="timeline" id="timeline"></div>
+    <!-- Resumo do pedido (visível só quando KV retorna dados reais) -->
+    <div id="resumo-pedido" style="display:none;padding:0 22px 18px;">
+      <div style="border-top:1px solid #e8e8e8;padding-top:18px;">
+        <p style="margin:0 0 10px;font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.07em;">📦 O que está sendo entregue</p>
+        <div id="resumo-itens" style="display:flex;flex-direction:column;gap:7px;"></div>
+        <div id="resumo-total" style="border-top:1px solid #e8e8e8;margin-top:12px;padding-top:10px;font-size:14px;font-weight:700;color:#1a6b1f;text-align:right;"></div>
+      </div>
+    </div>
     <div class="result-footer">
       <div style="display:flex;flex-direction:column;gap:4px;">
         <div class="result-footer-txt">Previsão de entrega: <strong id="res-prev"></strong></div>
@@ -485,6 +493,31 @@ function _renderTimeline(cod, real) {
       '</div>' +
     '</div>';
   }).join('');
+
+  // ── Resumo do pedido (só quando há dados reais com produtos) ──
+  var resumoWrap = document.getElementById('resumo-pedido');
+  var resumoItens = document.getElementById('resumo-itens');
+  var resumoTotal = document.getElementById('resumo-total');
+  if(real && real.produtos && real.produtos.length > 0){
+    resumoItens.innerHTML = real.produtos.map(function(p){
+      var nome = p.name || p.nome || p.title || p.description || p.product_name || p.item_name || p.produto || (p.id ? 'Produto #'+p.id : 'Produto');
+      var preco = p.amount || p.price || p.valor || p.unit_price || p.value || p.total || 0;
+      var qty = p.qty || p.quantity || p.quantidade || 1;
+      var nomeExibir = qty > 1 ? qty+'x ' + nome : nome;
+      return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:#333;padding:5px 0;border-bottom:1px dashed #f0f0f0;">' +
+        '<span style="flex:1;padding-right:8px;">' + nomeExibir + '</span>' +
+        '<span style="white-space:nowrap;font-weight:600;color:#1a6b1f;">R$ ' + Number(preco).toFixed(2) + '</span>' +
+      '</div>';
+    }).join('');
+    if(real.total){
+      resumoTotal.textContent = 'Total: R$ ' + Number(real.total).toFixed(2);
+    } else {
+      resumoTotal.textContent = '';
+    }
+    resumoWrap.style.display = 'block';
+  } else {
+    resumoWrap.style.display = 'none';
+  }
 
   rc.classList.add('show');
 }
